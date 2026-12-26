@@ -43,7 +43,7 @@
   --auth-panel-bg: rgba(255, 255, 255, 0.9);
   --auth-panel-border: rgba(109, 60, 245, 0.2);
   --auth-panel-shadow: 0 24px 64px rgba(61, 36, 130, 0.18);
-  --auth-bg-image: url("../../../shared/assets/auth/auth-bg-light.webp");
+  --auth-bg-image: url("../../../shared/assets/auth/auth-bg-light.jpg");
   --auth-bg-position: left bottom;
   --auth-bg-veil: rgba(239, 235, 251, 0.55);
 
@@ -82,7 +82,7 @@
   --auth-panel-bg: rgba(23, 21, 36, 0.92);
   --auth-panel-border: rgba(169, 139, 255, 0.22);
   --auth-panel-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
-  --auth-bg-image: url("../../../shared/assets/auth/auth-bg-dark.webp");
+  --auth-bg-image: url("../../../shared/assets/auth/auth-bg-dark.jpg");
   --auth-bg-position: right bottom;
   --auth-bg-veil: rgba(15, 13, 25, 0.55);
 }
