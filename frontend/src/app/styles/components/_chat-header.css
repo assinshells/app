@@ -1,0 +1,213 @@
+/* =========================================================
+   CHAT HEADER
+   ========================================================= */
+
+.chat-header {
+  flex: 0 0 auto;
+
+  width: 100%;
+
+  background: color-mix(in srgb, var(--ui-body-bg) 94%, transparent);
+
+  border-bottom: 1px solid var(--ui-border-color);
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  z-index: 10;
+}
+
+.chat-header-inner {
+  width: 100%;
+  max-width: 840px;
+  min-height: 68px;
+
+  margin: 0 auto;
+  padding: 0.75rem 1.5rem;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 1rem;
+}
+
+/* =========================================================
+   BRAND
+   ========================================================= */
+
+.chat-brand {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+
+  gap: 0.75rem;
+}
+
+.chat-brand-info {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-brand-title {
+  margin: 0;
+
+  font-size: 0.95rem;
+  font-weight: 600;
+
+  line-height: 1.25;
+
+  color: var(--ui-body-color);
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================================
+   HEADER ACTIONS
+   ========================================================= */
+
+.chat-header-actions {
+  display: flex;
+  align-items: center;
+
+  gap: 0.25rem;
+}
+
+.chat-header-btn {
+  width: 38px;
+  height: 38px;
+
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 0;
+  border-radius: var(--ui-border-radius);
+
+  background: transparent;
+
+  color: var(--ui-secondary-color);
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.chat-header-btn:hover {
+  color: var(--ui-body-color);
+
+  background: var(--ui-secondary-bg);
+}
+
+.chat-header-btn:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+
+/* Назва поточної кімнати з крапкою статусу з'єднання. */
+.chat-room-title {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  color: var(--ui-body-color);
+}
+
+.chat-room-title .chat-brand-info {
+  min-width: 0;
+}
+
+.chat-header-start {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Кнопка відкритої панелі в шапці. */
+.chat-header-btn.is-active {
+  color: var(--ui-primary);
+
+  background: var(--ui-secondary-bg);
+}
+
+/* Крапка статусу з'єднання перед назвою кімнати в .chat-room-title
+   (замість тексту "Онлайн / Підключення…" під назвою). Звичайний
+   flex-елемент у потоці кнопки — без absolute-позиціонування.
+   Колір: success / warning. */
+.chat-status-dot {
+  flex-shrink: 0;
+
+  width: 9px;
+  height: 9px;
+
+  border-radius: 50%;
+  background: var(--ui-secondary-color);
+}
+
+.chat-status-dot.is-online {
+  background: var(--ui-success);
+}
+
+.chat-status-dot.is-offline {
+  background: var(--ui-warning);
+  animation: chat-status-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes chat-status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-status-dot.is-offline {
+    animation: none;
+  }
+}
+
+/* Іконки з бейджем (особисті повідомлення, фотогалерея): relative —
+   для позиціонування .chat-header-badge. */
+.chat-header-dm,
+.chat-header-gallery {
+  position: relative;
+
+  flex: 0 0 auto;
+}
+
+/* Бейдж непрочитаних особистих на іконці повідомлень. */
+.chat-header-badge {
+  position: absolute;
+  top: 0;
+  right: -0.15rem;
+
+  min-width: 1.1rem;
+  padding: 0.2em 0.4em;
+
+  font-size: 0.65rem;
+  line-height: 1;
+  color: #fff;
+}
+
+/* Кнопка виходу (Power) — при наведенні підсвічується як небезпечна дія. */
+.chat-header-btn.chat-header-btn-logout:hover,
+.chat-header-btn.chat-header-btn-logout:focus-visible {
+  color: var(--ui-danger);
+}

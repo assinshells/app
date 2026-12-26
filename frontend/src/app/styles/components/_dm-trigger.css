@@ -1,0 +1,86 @@
+/* =========================================================
+   DM TRIGGER — кнопка "три горизонтальні точки" біля чужого ніка
+   (ChatLeftSidebar.jsx: список "Користувачі"; ChatConversation.jsx:
+   автор повідомлення). Меню дій: написати особисте повідомлення,
+   друзі/блокування, модерація.
+
+   Раніше ці правила лежали в одному файлі з модалкою особистих
+   повідомлень (_direct-messages.css); модалку замінила панель в
+   основній області (_private-chat.css), тому від файлу лишилась
+   лише сама кнопка-меню.
+   ========================================================= */
+
+.dm-trigger-dropdown {
+  display: inline-flex;
+  vertical-align: middle;
+  flex: 0 0 auto;
+}
+
+.dm-trigger-btn {
+  width: 1.4em;
+  height: 1.4em;
+
+  padding: 0;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 0;
+  border-radius: var(--ui-border-radius);
+
+  background: transparent;
+  color: var(--ui-secondary-color);
+  font-size: inherit;
+
+  cursor: pointer;
+
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.dm-trigger-btn:hover,
+.dm-trigger-btn[aria-expanded="true"] {
+  color: var(--ui-primary);
+  background: rgba(var(--ui-primary-rgb), 0.1);
+}
+
+.dm-trigger-menu {
+  font-size: 0.85rem;
+}
+
+/* Пункт "Заблокувати"/"Розблокувати" у дропдавні ніка — акцент
+   небезпечної дії, як і в модерації. */
+.dropdown-item-block-toggle {
+  color: var(--ui-danger);
+}
+
+/* У формі повідомлення кнопка виглядає як інші інструменти (.composer-tool-btn),
+   а без обраного ніка — неактивна. */
+.dm-trigger-btn.composer-tool-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.dm-trigger-btn:disabled {
+  opacity: 0.4;
+
+  background: transparent;
+  color: var(--ui-secondary-color);
+
+  cursor: not-allowed;
+}
+
+.dm-trigger-header {
+  font-weight: 700;
+}
+
+/* Пункти меню дій — без підкреслення при наведенні/фокусі (глобальне
+   правило для посилань у _body.css тут не потрібне). */
+.dm-trigger-menu .dropdown-item,
+.dm-trigger-menu .dropdown-item:hover,
+.dm-trigger-menu .dropdown-item:focus,
+.dm-trigger-menu .dropdown-item:focus-visible {
+  text-decoration: none;
+}

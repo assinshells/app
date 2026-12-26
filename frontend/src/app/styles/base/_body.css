@@ -1,0 +1,72 @@
+/* =========================================================
+   BODY
+   ========================================================= */
+body {
+  margin: 0;
+  letter-spacing: 0;
+  font-family: var(--ui-body-font-family);
+  font-size: var(--ui-body-font-size);
+  font-weight: var(--ui-body-font-weight);
+  line-height: var(--ui-body-line-height);
+  color: var(--ui-body-color);
+  text-align: var(--ui-body-text-align);
+  background-color: var(--ui-body-bg);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.footer-icon {
+  position: relative;
+  top: -0.15em;
+}
+/* Лінки: без підкреслення, підкреслення — лише при наведенні/фокусі.
+   Кнопки-лінки (.btn) не чіпаємо. */
+a:not(.btn) {
+  text-decoration: none;
+}
+
+a:not(.btn):hover,
+a:not(.btn):focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+.btn-primary {
+  --ui-btn-bg: var(--ui-primary);
+  --ui-btn-border-color: var(--ui-primary);
+  --ui-btn-hover-bg: #2783b8;
+  --ui-btn-hover-border-color: #2783b8;
+  --ui-btn-disabled-bg: var(--ui-primary);
+
+  --ui-btn-active-bg: #247ba9;
+  --ui-btn-active-border-color: #247ba9;
+}
+.btn-secondary {
+  --ui-btn-color: var(--ui-dark);
+  --ui-btn-hover-color: var(--ui-dark);
+  --ui-btn-active-color: var(--ui-dark);
+  --ui-btn-bg: var(--ui-secondary);
+  --ui-btn-border-color: var(--ui-secondary);
+  --ui-btn-hover-bg: #bfc8cf;
+  --ui-btn-hover-border-color: #bfc8cf;
+
+  --ui-btn-active-bg: #b5c0c8;
+  --ui-btn-active-border-color: #b5c0c8;
+}
+.btn-danger {
+  --ui-btn-bg: var(--ui-danger);
+  --ui-btn-border-color: var(--ui-danger);
+  --ui-btn-hover-bg: #c9302c;
+  --ui-btn-hover-border-color: #c9302c;
+
+  --ui-btn-active-bg: #c9302c;
+  --ui-btn-active-border-color: #c9302c;
+}
+.btn-success {
+  --ui-btn-bg: var(--ui-success);
+  --ui-btn-border-color: var(--ui-success);
+  --ui-btn-hover-bg: #4cae4c;
+  --ui-btn-hover-border-color: #4cae4c;
+
+  --ui-btn-active-bg: #449d44;
+  --ui-btn-active-border-color: #449d44;
+}

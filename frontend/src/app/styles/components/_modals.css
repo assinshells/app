@@ -1,0 +1,179 @@
+/* =========================================================
+   MODALS — спільна оболонка для всіх модалок застосунку
+   (правила, зворотний зв'язок, підтвердження виходу, модерація).
+
+   Модалку налаштувань видалено: вибір теми переїхав у таб
+   "Налаштування" лівого сайдбара (layout/_sidebar.css), а вкладка
+   "Акаунт" дублювала панель профілю справа
+   (layout/_app-layout.css) — тому від файлу лишились лише
+   загальні правила оболонки і специфіка модалки правил.
+   ========================================================= */
+
+/* =========================================================
+   MODAL BACKDROP — глобальний фікс для ВСІХ модалок.
+   .app-sidebar має z-index: 1050, що ЗБІГАЄТЬСЯ зі стандартним
+   z-index бекдропа Bootstrap (1050) — у теорії могло призвести до
+   непередбачуваного порядку шарів. Піднімаємо бекдроп/модалку явно
+   вище сайдбара й будь-яких дровер-оверлеїв застосунку.
+   ========================================================= */
+
+.modal-backdrop {
+  z-index: 1060;
+}
+
+.modal {
+  z-index: 1065;
+}
+
+/* Менший хрестик закриття в усіх модалках (розміри .btn-close — в em,
+   тож достатньо зменшити font-size). */
+.modal .btn-close {
+  font-size: 0.65rem;
+}
+
+/* Оболонка .modal-content для всіх модалок застосунку. */
+.app-modal {
+  border-radius: var(--ui-border-radius);
+  border: none;
+}
+
+/* =========================================================
+   DEVELOPER MODAL — модалка "Розробники" у футері сторінок
+   авторизації (DeveloperModal.jsx). Технічно .modal-header
+   лишається (це той самий перевірений патерн data-dismiss, що
+   й в інших модалках застосунку), але візуально шапки нема:
+   без рамки-роздільника, без фону і майже без відступів — лишається
+   тільки хрестик закриття в кутку.
+   ========================================================= */
+.developer-modal-header {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* =========================================================
+   RULES MODAL — повний текст правил (RulesModal.jsx) довгий,
+   тож секції відокремлені тонкою лінією та трохи меншим шрифтом,
+   щоб читалось як документ, а не суцільна стіна тексту.
+   ========================================================= */
+
+/* .rules-modal-body — той самий елемент, що й .modal-body (класи
+   комбіновані прямо на скрол-контейнері у RulesModal.jsx). Bootstrap
+   (.modal-dialog-scrollable .modal-body) сам вішає overflow-y: auto
+   і обмежує висоту .modal-content вʼюпортом — тут прокрутку від
+   браузера явно вимкнено (overflow: hidden), бо фактичний скрол
+   тепер віддано SimpleBar. Сам .rules-modal-body зроблено flex-
+   контейнером (display:flex; flex-direction:column), а обгортці
+   SimpleBar всередині задано flex: 1 1 auto; min-height: 0 (а не
+   style={{height:"100%"}}) — відсоткова висота на дитині
+   flex-елемента з "авто"-висотою по-різному резолвиться в різних
+   браузерах, тоді як flex-grow надійно розтягує SimpleBar на всю
+   доступну висоту незалежно від цього. Селектор навмисно зроблений
+   специфічнішим (.modal-dialog-scrollable .modal-body.rules-modal-body,
+   3 класи), інакше однокласовий .rules-modal-body програє
+   двокласовому правилу Bootstrap (.modal-dialog-scrollable .modal-body)
+   за специфічністю. min-height: 0 на самому .rules-modal-body — щоб
+   flex-контейнер міг стиснутися нижче контенту замість розтягування
+   .modal-content. */
+.rules-modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-size: 0.9rem;
+}
+
+.modal-dialog-scrollable .modal-body.rules-modal-body {
+  overflow: hidden;
+}
+
+.rules-modal-section {
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--ui-border-color);
+}
+
+.rules-modal-section:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.rules-modal-section h6 {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+/* =========================================================
+   ROOM SELECT GRID — сітка кімнат. 5 колонок на десктопі.
+   ========================================================= */
+/* 5 колонок × 6 кімнат на десктопі. */
+.room-select-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+}
+
+.room-select-item {
+  padding: 0.5rem 0.35rem;
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+  background: transparent;
+  color: var(--ui-body-color);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+
+  /* Назви кімнат різної довжини (напр. "Ів-Франківськ") мають
+     переноситись у межах комірки, а не розтягувати сітку. */
+  overflow-wrap: anywhere;
+}
+
+.room-select-item:hover,
+.room-select-item:focus-visible {
+  border-color: var(--ui-primary);
+}
+
+.room-select-item.is-active {
+  border-color: var(--ui-primary);
+  background-color: var(--ui-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------
+   Адаптація під мобільні екрани: менше колонок, щоб назви кімнат
+   лишались читабельними, а не стискались у вузькі стовпчики.
+   --------------------------------------------------------- */
+@media (max-width: 576px) {
+  .room-select-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.4rem;
+  }
+
+  .room-select-item {
+    padding: 0.6rem 0.35rem;
+    font-size: 0.85rem;
+  }
+}
+
+@media (min-width: 577px) and (max-width: 768px) {
+  .room-select-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* =========================================================
+   COLOR PICKER — палітра кольору тексту всередині розкривного меню
+   "Змінити колір тексту" (Налаштування → Зовнішній вигляд,
+   AppearanceView.jsx). Самі кружки — _color-picker.css.
+   ========================================================= */
+
+/* Тіло розкривного меню з палітрою. */
+.app-appearance-color-body {
+  padding: 0.25rem 1rem 1rem;
+}
+
+.app-appearance-color-body .color-radio-options {
+  margin-bottom: 0;
+}

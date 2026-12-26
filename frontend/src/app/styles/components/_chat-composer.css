@@ -1,0 +1,388 @@
+/* =========================================================
+   CHAT COMPOSER
+   ========================================================= */
+
+.chat-input-section {
+  flex: 0 0 auto;
+
+  width: 100%;
+
+  padding: 0.75rem 1.5rem 1rem;
+
+  background: var(--ui-body-bg);
+}
+
+.chat-input-error {
+  color: var(--ui-danger);
+}
+
+/* =========================================================
+   COMPOSER BOX
+   ========================================================= */
+
+.chat-composer {
+  position: relative;
+
+  width: 100%;
+  max-width: 840px;
+
+  min-height: 72px;
+
+  margin: 0 auto;
+  padding: 0.75rem;
+
+  display: flex;
+  flex-direction: column;
+
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+
+  background: var(--ui-body-bg);
+
+  box-shadow:
+    0 2px 6px rgba(var(--app-shadow-color), var(--app-shadow-soft)),
+    0 8px 25px rgba(var(--app-shadow-color), var(--app-shadow-soft));
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Подсветка всей области composer */
+
+.chat-composer:focus-within {
+  border-color: var(--ui-primary);
+
+  box-shadow:
+    0 2px 8px rgba(var(--app-shadow-color), var(--app-shadow-soft)),
+    0 0 0 3px rgba(var(--ui-primary-rgb), 0.08);
+}
+
+/* =========================================================
+   COMPOSER TARGETS (selected nicknames / times)
+   Чипы выбранных адресатов и меток времени, добавленных кликом
+   по нику/времени в списке сообщений (см. ChatConversation).
+   ========================================================= */
+
+.composer-targets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: 0.35rem;
+
+  padding: 0 0.1rem 0.5rem;
+}
+
+.composer-chip {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 0.3rem;
+
+  padding: 0.2rem 0.35rem 0.2rem 0.55rem;
+
+  border-radius: var(--ui-border-radius);
+
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+
+  color: var(--ui-primary);
+  background: rgba(var(--ui-primary-rgb), 0.1);
+}
+
+.composer-chip-time {
+  color: var(--ui-secondary-color);
+  background: var(--ui-secondary-bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-chip-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 16px;
+  height: 16px;
+  padding: 0;
+
+  border: 0;
+  border-radius: 50%;
+
+  background: transparent;
+  color: inherit;
+
+  cursor: pointer;
+
+  transition: background-color 0.15s ease;
+}
+
+.composer-chip-remove:hover {
+  background: rgba(var(--app-overlay-color), 0.12);
+}
+
+.composer-chip-clear {
+  padding: 0.2rem 0.5rem;
+
+  border: 0;
+  border-radius: var(--ui-border-radius);
+
+  background: transparent;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ui-secondary-color);
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.composer-chip-clear:hover {
+  color: var(--ui-danger);
+  background: rgba(var(--ui-danger-rgb), 0.08);
+}
+
+/* =========================================================
+   TEXTAREA
+   ========================================================= */
+
+.chat-input {
+  width: 100%;
+
+  min-height: 42px;
+  max-height: 180px;
+
+  padding: 0.45rem 0.35rem;
+
+  resize: none;
+
+  border: 0 !important;
+
+  outline: none !important;
+
+  background: transparent !important;
+
+  color: var(--ui-body-color);
+
+  font-family: inherit;
+  font-size: 0.95rem;
+
+  line-height: 1.5;
+
+  box-shadow: none !important;
+}
+
+.chat-input::placeholder {
+  color: var(--ui-secondary-color);
+
+  opacity: 0.75;
+}
+
+.chat-input:focus {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* =========================================================
+   COMPOSER BOTTOM
+   ========================================================= */
+
+.chat-composer-bottom {
+  min-height: 36px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* =========================================================
+   LEFT TOOLS
+   ========================================================= */
+
+.chat-composer-left {
+  display: flex;
+  align-items: center;
+
+  gap: 0.25rem;
+}
+
+.composer-tool-btn {
+  width: 34px;
+  height: 34px;
+
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 0;
+  border-radius: var(--ui-border-radius);
+
+  background: transparent;
+
+  color: var(--ui-secondary-color);
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.composer-tool-btn:hover {
+  color: var(--ui-body-color);
+
+  background: var(--ui-secondary-bg);
+}
+
+.composer-tool-btn:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.composer-tool-btn i {
+  font-size: 1.1rem;
+}
+
+/* =========================================================
+   COMPOSER RIGHT
+   ========================================================= */
+
+.chat-composer-right {
+  display: flex;
+  align-items: center;
+
+  gap: 0.6rem;
+}
+
+/* =========================================================
+   CHARACTER COUNTER
+   ========================================================= */
+
+.chat-character-count {
+  font-size: 0.7rem;
+
+  line-height: 1;
+
+  color: var(--ui-secondary-color);
+
+  white-space: nowrap;
+
+  user-select: none;
+}
+
+.chat-character-count.is-limit {
+  color: var(--ui-danger);
+}
+
+/* =========================================================
+   COMPOSER DROPDOWN
+   ========================================================= */
+
+.composer-dropdown {
+  position: relative;
+}
+
+/* =========================================================
+   SEND BUTTON
+   ========================================================= */
+
+.chat-send-btn {
+  width: 36px;
+  height: 36px;
+
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 0;
+  border-radius: var(--ui-border-radius);
+
+  background: var(--ui-primary);
+  color: var(--ui-white);
+
+  cursor: pointer;
+
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.chat-send-btn:hover {
+  opacity: 0.9;
+}
+
+.chat-send-btn:active {
+  transform: scale(0.94);
+}
+
+.chat-send-btn:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.chat-send-btn i {
+  font-size: 1.15rem;
+}
+.chat-send-btn:disabled {
+  opacity: 0.35;
+
+  cursor: not-allowed;
+
+  transform: none;
+}
+
+.chat-send-btn:disabled:hover {
+  opacity: 0.35;
+}
+
+/* =========================================================
+   INPUT HINT
+   Спливаюча підказка/помилка відправлення. Прив'язана абсолютно до
+   .chat-composer (position: relative), тому з'являється НАД полем
+   вводу і не зсуває висоту форми та решту макета, коли її немає.
+   ========================================================= */
+
+.chat-input-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.5rem);
+
+  max-width: calc(100% - 1.5rem);
+
+  transform: translateX(-50%);
+
+  padding: 0.4rem 0.85rem;
+
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+
+  text-align: center;
+  white-space: normal;
+
+  font-size: 0.75rem;
+  line-height: 1.3;
+
+  color: var(--ui-secondary-color);
+
+  background: var(--ui-body-bg);
+  box-shadow:
+    0 2px 6px rgba(var(--app-shadow-color), var(--app-shadow-soft)),
+    0 8px 20px rgba(var(--app-shadow-color), var(--app-shadow-soft));
+
+  pointer-events: none;
+
+  z-index: 5;
+}
+
+.chat-input-hint.has-error {
+  border-color: rgba(var(--ui-danger-rgb), 0.35);
+}

@@ -1,0 +1,16 @@
+/* =========================================================
+   LIGHT THEME (за замовчуванням)
+   ========================================================= */
+
+:root,
+[data-theme="light"] {
+--ui-body-color: #212529;
+--ui-body-bg: #f5f8fa;
+}
+
+/* Інпути на світлій темі — білий фон за замовчуванням
+   (а не --ui-body-bg сторінки). */
+:root:not([data-theme="dark"]) .form-control,
+:root:not([data-theme="dark"]) .form-select {
+  background-color: #fff;
+}

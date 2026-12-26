@@ -1,0 +1,434 @@
+/* =========================================================
+   AUTH LAYOUT — картка форми праворуч для всіх сторінок
+   авторизації (вхід, реєстрація, відновлення пароля).
+   Поля — FloatingInput (floating_outlined), кнопки — з tailwind.css.
+   ========================================================= */
+
+.auth-single {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-block: 16px;
+}
+
+/* =========================================================
+   AUTH COLOR SCHEME — фірмова палітра (#00aeef, #f5d547, #e84b3c + #70bf54, #f7941d), ЛИШЕ для сторінок
+   авторизації. Змінні Bootstrap перевизначені на .auth-root, тому
+   чат (який користується глобальними токенами з themes/) не
+   змінюється. Усі пари "текст/фон" перевірені на контраст WCAG AA.
+   ========================================================= */
+
+.auth-root {
+  /* фон картки; фон сторінки — типовий із themes/ */
+  --auth-card-bg: #ffffff;
+  --auth-text: #14232b;
+  --auth-muted: #51656f;
+  --auth-border: #cfdfe8;
+  --auth-primary: #00aeef;
+  --auth-primary-rgb: 0, 174, 239;
+  --auth-primary-hover: #0096cf;
+  --auth-primary-active: #007fb2;
+  /* #00aeef світлий — на ньому читається лише темний текст */
+  --auth-on-primary: #06222f;
+  /* темніший відтінок основного синього для текстових посилань (WCAG AA) */
+  --auth-link: #0079a8;
+  --auth-link-hover: #005f85;
+  --auth-accent: #f7941d;
+  --auth-danger: #c93a2c;
+
+  position: relative;
+  min-height: 100vh;
+  color: var(--auth-text);
+
+  --ui-body-color: var(--auth-text);
+  --ui-secondary-color: var(--auth-muted);
+  --ui-border-color: var(--auth-border);
+  --ui-primary: var(--auth-primary);
+  --ui-primary-rgb: var(--auth-primary-rgb);
+  --ui-link-color: var(--auth-link);
+  --ui-link-hover-color: var(--auth-link-hover);
+  --ui-danger: var(--auth-danger);
+  --ui-danger-text-emphasis: var(--auth-danger);
+}
+
+[data-theme="dark"] .auth-root {
+  --auth-card-bg: var(--ui-body-bg);
+  --auth-text: #dcebf2;
+  --auth-muted: #98b0bc;
+  --auth-border: #4d5a67;
+  --auth-primary: #00aeef;
+  --auth-primary-rgb: 0, 174, 239;
+  --auth-primary-hover: #33c0f3;
+  --auth-primary-active: #66d0f6;
+  --auth-on-primary: #06222f;
+  --auth-link: #4cc6f4;
+  --auth-link-hover: #80d6f7;
+  --auth-accent: #f7941d;
+  --auth-danger: #ff7b6b;
+}
+
+/* Поля й селекти: фон картки, у фокусі лише акцентна рамка (без тіні) */
+.auth-root .form-control,
+.auth-root .form-select {
+  color: var(--auth-text);
+  background-color: var(--auth-card-bg);
+  border-color: var(--auth-border);
+}
+
+.auth-root .form-control:focus,
+.auth-root .form-select:focus {
+  color: var(--auth-text);
+  background-color: var(--auth-card-bg);
+  border-color: var(--auth-primary) !important;
+  box-shadow: none !important;
+}
+
+/* Головна кнопка: колір, ховер, натискання, disabled, фокус з клавіатури */
+.auth-root .btn-primary {
+  --ui-btn-color: var(--auth-on-primary);
+  --ui-btn-bg: var(--auth-primary);
+  --ui-btn-border-color: var(--auth-primary);
+  --ui-btn-hover-color: var(--auth-on-primary);
+  --ui-btn-hover-bg: var(--auth-primary-hover);
+  --ui-btn-hover-border-color: var(--auth-primary-hover);
+  --ui-btn-active-color: var(--auth-on-primary);
+  --ui-btn-active-bg: var(--auth-primary-active);
+  --ui-btn-active-border-color: var(--auth-primary-active);
+  --ui-btn-disabled-color: var(--auth-on-primary);
+  --ui-btn-disabled-bg: var(--auth-primary);
+  --ui-btn-disabled-border-color: var(--auth-primary);
+  font-weight: 600;
+}
+
+/* Другорядна кнопка — контурна, у тон палітрі */
+.auth-root .btn-secondary {
+  --ui-btn-color: var(--auth-text);
+  --ui-btn-bg: transparent;
+  --ui-btn-border-color: var(--auth-border);
+  --ui-btn-hover-color: var(--auth-text);
+  --ui-btn-hover-bg: rgba(var(--auth-primary-rgb), 0.1);
+  --ui-btn-hover-border-color: var(--auth-primary);
+  --ui-btn-active-color: var(--auth-text);
+  --ui-btn-active-bg: rgba(var(--auth-primary-rgb), 0.18);
+  --ui-btn-active-border-color: var(--auth-primary);
+}
+
+/* Кнопка-посилання ("Надіслати ще раз" тощо) */
+.auth-root .btn-link {
+  --ui-btn-color: var(--auth-link);
+  --ui-btn-hover-color: var(--auth-link-hover);
+  --ui-btn-active-color: var(--auth-link-hover);
+  --ui-btn-disabled-color: var(--auth-muted);
+}
+
+/* Радіо/чекбокси */
+.auth-root .form-check-input {
+  background-color: var(--auth-card-bg);
+  border-color: var(--auth-border);
+}
+
+.auth-root .form-check-input:checked {
+  background-color: var(--auth-primary);
+  border-color: var(--auth-primary);
+}
+
+[data-theme="dark"] .auth-root .form-check-input:checked[type="radio"] {
+  --ui-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%2306222f'/%3e%3c/svg%3e");
+}
+
+/* Помилки */
+.auth-root [class~="text-(--ui-danger)"] {
+  color: var(--auth-danger) !important;
+}
+
+/* Блок вибору кімнати: фон у тон полів */
+.auth-root .room-block {
+  background-color: var(--auth-card-bg);
+}
+
+/* Шрифт: заголовок темніший і щільніший, підзаголовок — приглушений */
+.auth-root .auth-title {
+  color: var(--auth-text);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.auth-root .auth-subtitle,
+.auth-root .auth-links-text,
+.auth-root .auth-note {
+  color: var(--auth-muted);
+}
+
+.auth-root .auth-back-btn:hover {
+  color: var(--auth-link);
+}
+
+.auth-root a:not(.btn) {
+  color: var(--auth-link);
+}
+
+.auth-root a.auth-logo {
+  color: inherit;
+}
+
+/* Логотип — по центру над формою (першим елементом .auth-panel) */
+.auth-logo {
+  align-self: center;
+  display: inline-flex;
+  line-height: 0;
+}
+
+.auth-logo-img {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+
+/* Картка форми: на вузьких екранах по центру, від 768px — праворуч */
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  width: calc(100% - 32px);
+  max-width: 400px;
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--ui-border-radius);
+  background-color: var(--auth-card-bg);
+}
+
+@media (min-width: 768px) {
+  .auth-panel {
+    margin-right: clamp(32px, 8vw, 160px);
+  }
+}
+
+/* Єдиний розмір шрифту для всієї автентифікації: базовий 0.9rem,
+   заголовок 1.5rem, підзаголовок 0.875rem. Поля й кнопки — того ж
+   розміру, що й текст (OTP-код лишається крупним). */
+.auth-panel {
+  font-size: 0.9rem;
+}
+
+.auth-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.auth-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.auth-subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ui-secondary-color);
+}
+
+.auth-panel .form-select,
+.auth-panel .btn {
+  font-size: 0.9rem;
+}
+
+.auth-panel .form-select {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.auth-panel .form-check-label,
+.auth-panel .form-text {
+  font-size: 0.85rem;
+}
+
+/* Кнопка "Назад" */
+.auth-back-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.auth-back-btn:hover {
+  color: var(--ui-secondary-color);
+}
+
+/* Колонка полів і кнопок усередині форми */
+.auth-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.auth-fields {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+
+/* Ряд посилань під кнопкою */
+.auth-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.85rem;
+}
+
+.auth-links-text {
+  color: var(--ui-secondary-color);
+}
+
+/* Дрібний інфо-текст під формою */
+.auth-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ui-secondary-color);
+}
+
+/* Вибір кімнати на формі входу: один блок із двох частин поруч
+   (по горизонталі), розділених вертикальною лінією. Кожна частина —
+   колонка. Шрифт зменшено, щоб усе вміщалось у вузьку панель. */
+.room-block {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+  font-size: 0.85rem;
+}
+
+.room-block-part {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+}
+
+/* Ліва частина (радіокнопки): щільніші відступи між кімнатами. */
+.room-block-part:first-child {
+  gap: 0.25rem;
+}
+
+/* Права частина (селекти): по центру по вертикалі; лінія між частинами
+   тягнеться на всю висоту блока (align-items: stretch). */
+.room-block-part + .room-block-part {
+  justify-content: center;
+  border-left: 1px solid var(--ui-border-color);
+}
+
+.room-block .form-check-label,
+.room-block .form-select {
+  font-size: inherit;
+}
+
+.room-block .form-select {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  padding-left: 0.5rem;
+}
+
+/* Readonly-інпут, що відкриває модалку (колір) */
+
+.color-select-input {
+  font-weight: 600;
+}
+
+/* Стать — радіокнопки в один рядок */
+.gender-radio-row {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+  column-gap: 1rem;
+}
+
+/* Поле одноразового коду: цифри по центру, крупно, з інтервалом */
+.auth-panel .otp-input {
+  text-align: center;
+  font-size: 1.125rem !important;
+  font-weight: 600;
+  letter-spacing: 0.5em;
+  /* компенсує відступ після останньої цифри, щоб код був по центру */
+  padding-left: calc(0.75rem + 0.5em);
+}
+
+/* ---------------------------------------------------------
+   Крок реєстрації: колір / шрифт / стать
+   (features/auth/complete-registration/ui/ChatStylePicker.jsx)
+   --------------------------------------------------------- */
+.reg-style {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: start;
+}
+
+.reg-style-title {
+  margin-bottom: 6px;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ui-secondary-color);
+}
+
+/* Три кнопки статі рівної ширини в одному ряду */
+.reg-gender-item {
+  display: flex;
+  flex: 1 1 0;
+}
+
+.reg-gender-item .btn {
+  flex: 1 1 auto;
+  padding-inline: 0.4rem;
+
+  font-size: 0.85rem;
+  border-radius: 0;
+}
+
+.reg-gender-item:first-child .btn {
+  border-top-left-radius: var(--ui-border-radius);
+  border-bottom-left-radius: var(--ui-border-radius);
+}
+
+.reg-gender-item:last-child .btn {
+  border-top-right-radius: var(--ui-border-radius);
+  border-bottom-right-radius: var(--ui-border-radius);
+}
+
+.reg-gender-item + .reg-gender-item .btn {
+  margin-left: -1px;
+}
+
+/* Рамка навколо блоку «колір + шрифт» (повторює вигляд панелі
+   Налаштування -> Зовнішній вигляд, але в одній картці). */
+.reg-style-frame {
+  overflow: hidden;
+
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+  background: var(--auth-card-bg);
+}
+
+/* Останній рядок усередині рамки не має власної нижньої лінії —
+   її малює сама рамка. */
+.reg-style-frame .app-switch-row:last-of-type {
+  border-bottom: 0;
+}

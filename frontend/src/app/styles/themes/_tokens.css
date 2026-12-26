@@ -1,0 +1,57 @@
+/* =========================================================
+   TOKENS — базові токени, однакові для будь-якої теми
+   (шрифт, "завжди білий" колір тощо). Кольори, що МІНЯЮТЬСЯ
+   залежно від теми, живуть у _light.css / _dark.css.
+   ========================================================= */
+
+:root {
+  --light: #f5f8fa;
+  --dark: #122a38;
+  --red: #dc3545;
+  --ui-primary: #3097D1;
+  --ui-primary-rgb: 48, 151, 209;
+  --ui-secondary: #D4DBE0;
+  --ui-secondary-rgb: 212, 219, 224;
+  --ui-danger: #D9534F;
+  --ui-danger-rgb: 217, 83, 79;
+  --ui-success: #5CB85C;
+  --ui-success-rgb: 92, 184, 92;
+
+  --ui-border-color: #ced4da;
+  --ui-border-radius: 0.25rem;
+
+  /* Усі інші радіуси/колір рамки Bootstrap зведені до двох токенів вище */
+  --ui-border-radius-sm: var(--ui-border-radius);
+  --ui-border-radius-lg: var(--ui-border-radius);
+  --ui-border-radius-xl: var(--ui-border-radius);
+  --ui-border-radius-xxl: var(--ui-border-radius);
+  --ui-border-radius-pill: var(--ui-border-radius);
+  --ui-border-color-translucent: var(--ui-border-color);
+
+  --ui-body-font-family: Inter, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  --ui-body-font-size: 1rem;
+  --ui-body-font-weight: 400;
+  --ui-body-line-height: 1.6;
+  --ui-body-text-align: left;
+}
+
+/* Токени, які раніше визначав Bootstrap */
+:root {
+  --ui-secondary-color: rgb(33 37 41 / 0.75);
+  --ui-secondary-bg: #e9ecef;
+  --ui-link-color: #0d6efd;
+  --ui-link-hover-color: #0a58ca;
+  --ui-warning: #ffc107;
+  --ui-dark: #212529;
+  --ui-white: #fff;
+  --ui-box-shadow-lg: 0 1rem 3rem rgb(0 0 0 / 0.175);
+  --ui-body-color-rgb: 33, 37, 41;
+}
+
+[data-theme="dark"] {
+  --ui-secondary-color: rgb(222 226 230 / 0.75);
+  --ui-secondary-bg: #343a40;
+  --ui-link-color: #6ea8fe;
+  --ui-link-hover-color: #8bb9fe;
+  --ui-body-color-rgb: 166, 176, 207;
+}

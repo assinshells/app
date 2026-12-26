@@ -1,0 +1,375 @@
+/* =========================================================
+   PHOTO GALLERY — Профіль → Фотогалерея
+   1) розділ "Мої фото" у модалці фотогалереї (GalleryModal);
+   2) панель галереї: кнопка завантаження, лічильник, сітка прев'ю.
+   Повнорозмірне фото відкривається в .image-lightbox
+   (див. _image-attachment.css).
+   ========================================================= */
+
+/* ---------- пункт у профілі ---------- */
+
+.app-panel-link {
+  width: 100%;
+  padding: 0.7rem 1rem;
+
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  border: 0;
+  border-bottom: 1px solid var(--ui-border-color);
+
+  background: transparent;
+  color: var(--ui-body-color);
+
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+
+  cursor: pointer;
+}
+
+.app-panel-link:hover {
+  background: var(--ui-secondary-bg);
+}
+
+/* ---------- панель галереї ---------- */
+
+.gallery-toolbar {
+  padding: 0.85rem 1rem 0;
+
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.gallery-counter {
+  margin-left: auto;
+
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-secondary-color);
+}
+
+.gallery-hint {
+  margin: 0.5rem 1rem 0.75rem;
+
+  font-size: 0.8rem;
+  color: var(--ui-secondary-color);
+}
+
+.gallery-state {
+  padding: 1.5rem 1rem;
+
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ui-secondary-color);
+}
+
+/* ---------- сітка прев'ю ---------- */
+
+.gallery-grid {
+  margin: 0;
+  padding: 0 1rem 1rem;
+
+  list-style: none;
+
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.gallery-tile {
+  position: relative;
+
+  aspect-ratio: 1;
+
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+
+  background: var(--ui-secondary-bg);
+
+  overflow: hidden;
+}
+
+.gallery-tile-open {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  padding: 0;
+
+  display: block;
+
+  border: 0;
+  background: none;
+
+  cursor: zoom-in;
+}
+
+.gallery-tile-open:disabled {
+  cursor: progress;
+}
+
+.gallery-thumb-img {
+  width: 100%;
+  height: 100%;
+
+  display: block;
+
+  object-fit: cover;
+}
+
+.gallery-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: var(--ui-secondary-color);
+}
+
+.gallery-thumb-placeholder.is-error {
+  color: var(--ui-danger);
+}
+
+.gallery-tile-loading {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+
+.gallery-tile-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+
+  width: 26px;
+  height: 26px;
+
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 0;
+  border-radius: 50%;
+
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+
+  cursor: pointer;
+}
+
+.gallery-tile-delete:hover {
+  background: var(--ui-danger);
+}
+
+/* На пристроях з наведенням кнопка видалення з'являється лише над плиткою;
+   на тачскрінах (наведення нема) вона видима завжди. */
+@media (hover: hover) {
+  .gallery-tile-delete {
+    opacity: 0;
+  }
+
+  .gallery-tile:hover .gallery-tile-delete,
+  .gallery-tile:focus-within .gallery-tile-delete {
+    opacity: 1;
+  }
+}
+
+/* =========================================================
+   ЗАГАЛЬНА ГАЛЕРЕЯ (іконка в шапці) і модерація фото
+   ========================================================= */
+
+.gallery-panel {
+  display: flex;
+  flex-direction: column;
+
+  min-height: 100%;
+}
+
+/* ---------- вкладки "Галерея" / "На перевірці" ---------- */
+
+.gallery-tabs {
+  display: flex;
+
+  border-bottom: 1px solid var(--ui-border-color);
+}
+
+.gallery-tab {
+  flex: 1;
+
+  padding: 0.65rem 0.5rem;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 0;
+  border-bottom: 2px solid transparent;
+
+  background: transparent;
+  color: var(--ui-secondary-color);
+
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.gallery-tab:hover {
+  background: var(--ui-secondary-bg);
+}
+
+.gallery-tab.is-active {
+  border-bottom-color: var(--ui-primary);
+  color: var(--ui-body-color);
+}
+
+.gallery-grid-feed {
+  padding-top: 0.85rem;
+}
+
+.gallery-more {
+  padding: 0 1rem 1rem;
+
+  text-align: center;
+}
+
+.gallery-hint-note {
+  margin-top: -0.4rem;
+}
+
+/* ---------- підписи на плитці ---------- */
+
+/* Логін автора внизу плитки — на градієнті, щоб читався на будь-якому фото. */
+.gallery-tile-author {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  padding: 1rem 0.35rem 0.25rem;
+
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+  color: #fff;
+
+  font-size: 0.7rem;
+  line-height: 1.1;
+  text-align: left;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  pointer-events: none;
+}
+
+/* Мітка "На перевірці" на власних ще не схвалених фото. */
+.gallery-tile-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  padding: 0.2rem 0.35rem;
+
+  background: rgba(255, 193, 7, 0.92);
+  color: #000;
+
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-align: center;
+
+  pointer-events: none;
+}
+
+/* ---------- кнопка "Схвалити" на плитці (зліва вгорі) ---------- */
+
+.gallery-tile-approve {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+
+  width: 26px;
+  height: 26px;
+
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 0;
+  border-radius: 50%;
+
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+
+  cursor: pointer;
+}
+
+.gallery-tile-approve:hover {
+  background: var(--ui-success);
+}
+
+.gallery-tile-approve:disabled,
+.gallery-tile-delete:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  .gallery-tile-approve {
+    opacity: 0;
+  }
+
+  .gallery-tile:hover .gallery-tile-approve,
+  .gallery-tile:focus-within .gallery-tile-approve {
+    opacity: 1;
+  }
+}
+
+/* ---------- кнопки під фото в lightbox ---------- */
+
+.image-lightbox-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1rem;
+
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+
+  cursor: default;
+}
+
+/* ---------- пошук за ніком ---------- */
+
+/* Залишається на місці при прокручуванні сітки. */
+.gallery-search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  padding: 0.75rem 1rem 0.25rem;
+
+  background: var(--ui-body-bg);
+}
+
+.gallery-search .form-control:focus {
+  box-shadow: none;
+}

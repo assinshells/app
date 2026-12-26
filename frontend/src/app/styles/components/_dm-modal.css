@@ -1,0 +1,65 @@
+/* =========================================================
+   DM MODAL — список діалогів у лівій колонці модалки особистих
+   повідомлень (@widgets/private-chat/ui/PrivateMessagesPanel).
+   Оболонка модалки — _split-modal.css.
+   ========================================================= */
+
+.private-modal-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.private-modal-empty {
+  margin: auto;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ui-secondary-color);
+}
+
+.private-modal-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border-color);
+  background: transparent;
+  color: var(--ui-body-color);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.private-modal-dialog:hover,
+.private-modal-dialog:focus-visible {
+  background: var(--ui-secondary-bg);
+}
+
+.private-modal-dialog.is-active {
+  background: rgba(var(--ui-primary-rgb), 0.14);
+}
+
+.private-modal-dialog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.private-modal-dialog-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.private-modal-dialog-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--ui-secondary-color);
+}

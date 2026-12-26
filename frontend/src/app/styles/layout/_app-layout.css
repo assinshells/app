@@ -1,0 +1,613 @@
+/* =========================================================
+   APP LAYOUT — чат на всю ширину + одна права панель.
+
+   Структура (ChatLayout.jsx):
+     .layout-wrapper.app-layout
+       .right-sidebar-wrap       — кімнати/користувачі (_right-sidebar.css)
+       .user-chat > .chat-main   — шапка, стрічка, композер (або особистий діалог)
+       .app-panel                — профіль іншого користувача
+                                    (рендериться лише коли відкрита)
+
+   Десктоп (від 992px): панель — колонка 360px поруч із чатом, чат
+   лишається доступним (можна читати кімнату й відповідати в особисті).
+   Телефон: панель на весь екран.
+   ========================================================= */
+
+.app-layout {
+  display: flex;
+
+  overflow: hidden;
+
+  height: 100vh;
+  height: 100dvh;
+}
+
+.user-chat {
+  flex: 1 1 auto;
+
+  min-width: 0;
+  height: 100%;
+
+  display: flex;
+}
+
+.chat-main {
+  flex: 1 1 auto;
+
+  min-width: 0;
+  height: 100%;
+
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========================================================
+   SIMPLEBAR — скрол-області (shared/ui/scrollbar/AppScrollbar) з
+   автоприховуванням повзунка.
+   ========================================================= */
+
+/* Host AppScrollbar: flex-item із фіксованою flex-висотою, усередині
+   SimpleBar з height: 100% (див. AppScrollbar.jsx). overflow: hidden —
+   щоб навіть у разі збою розрахунку висоти вміст не виліз назовні й
+   не з'явився нативний скролбар. */
+.app-scroll-host {
+  flex: 1 1 auto;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow: hidden;
+}
+
+/* Колір повзунка береться з теми (за замовчуванням SimpleBar чорний
+   і непомітний у темній темі). */
+.simplebar-track .simplebar-scrollbar::before {
+  background-color: var(--ui-secondary-color);
+}
+
+/* .no-horizontal — без горизонтальної прокрутки і її повзунка. */
+.no-horizontal .simplebar-content-wrapper {
+  overflow-x: hidden !important;
+}
+
+.no-horizontal .simplebar-track.simplebar-horizontal {
+  display: none;
+}
+
+/* =========================================================
+   PANEL SHELL
+   ========================================================= */
+
+.app-panel {
+  position: relative;
+
+  flex: 0 0 360px;
+
+  width: 360px;
+  min-height: 0;
+  height: 100%;
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--ui-body-bg);
+  border-left: 1px solid var(--ui-border-color);
+}
+
+@media (max-width: 991.98px) {
+  .app-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+
+    width: auto;
+    height: auto;
+
+    border-left: 0;
+
+    z-index: 1020;
+  }
+}
+
+.app-panel-header {
+  flex: 0 0 auto;
+
+  min-height: 56px;
+  padding: 0.5rem 0.75rem;
+
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  border-bottom: 1px solid var(--ui-border-color);
+}
+
+.app-panel-title {
+  flex: 1 1 auto;
+
+  min-width: 0;
+  margin: 0;
+
+  font-size: 0.95rem;
+  font-weight: 600;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-panel-body {
+  flex: 1 1 auto;
+
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+}
+
+/* Скрол віддано SimpleBar (AppScrollbar) — flex/min-height задає сам
+   компонент. */
+.app-panel-scroll {
+  min-height: 0;
+}
+
+.app-panel-group-label,
+.app-sidebar-settings-group-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  color: var(--ui-secondary-color);
+}
+
+.app-panel-group-label {
+  padding: 0.6rem 0.75rem 0.15rem;
+}
+
+.app-sidebar-settings-group-label {
+  margin: 0 0 0.5rem;
+}
+
+/* Розкривна група списку користувачів: заголовок "Назва (N)" + шеврон. */
+.app-panel-group-toggle {
+  width: 100%;
+  padding: 0.6rem 0.75rem 0.3rem;
+
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  border: 0;
+
+  background: transparent;
+  color: var(--ui-secondary-color);
+
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+
+  cursor: pointer;
+}
+
+.app-panel-group-toggle:hover {
+  color: var(--ui-body-color);
+}
+
+.app-panel-group-toggle-label {
+  flex: 1 1 auto;
+}
+
+.app-panel-group-chevron {
+  flex: 0 0 auto;
+
+  transition: transform 0.15s ease;
+}
+
+.app-panel-group-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* =========================================================
+   USERS LIST
+   ========================================================= */
+
+.app-sidebar-list {
+  display: flex;
+  flex-direction: column;
+
+  padding: 0.25rem 0;
+}
+
+.app-sidebar-online-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  padding: 0.3rem 0.75rem;
+}
+
+.app-sidebar-online-name {
+  min-width: 0;
+
+  font-size: 0.92rem;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-sidebar-online-name-btn {
+  padding: 0 0.25rem;
+
+  border: 0;
+  border-radius: var(--ui-border-radius);
+
+  background: transparent;
+  color: var(--user-color, var(--ui-body-color));
+
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-sidebar-online-name-btn:hover,
+.app-sidebar-online-name-btn:focus-visible {
+  background: var(--ui-secondary-bg);
+}
+
+.app-sidebar-online-name-btn.is-friend {
+  font-weight: 700;
+}
+
+/* Обраний нік — той самий вигляд, що й .message-author-btn.is-selected
+   у загальному чаті (_messages.css): колір primary + легка підсвітка,
+   без підкреслення. */
+.app-sidebar-online-name-btn.is-selected {
+  color: var(--ui-primary);
+  background: rgba(var(--ui-primary-rgb), 0.14);
+}
+
+.app-sidebar-status-emoji {
+  margin-right: 0.3rem;
+
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+/* Іконки статусу (lucide) */
+.status-icon {
+  flex: 0 0 auto;
+}
+.status-icon--online { color: var(--ui-success, #198754); fill: currentColor; }
+.status-icon--away { color: var(--ui-warning, #ffc107); }
+.status-icon--busy { color: var(--ui-danger, #dc3545); }
+.status-icon--dnd { color: var(--ui-secondary-color); }
+
+.app-sidebar-empty {
+  padding: 1.5rem 1rem;
+
+  font-size: 0.85rem;
+  text-align: center;
+
+  color: var(--ui-secondary-color);
+}
+
+/* Кнопки "Видалити"/"Розблокувати" у списках друзів і заблокованих. */
+.app-sidebar-unfriend-btn,
+.app-sidebar-unblock-btn {
+  margin-left: auto;
+  padding: 0.15rem 0.5rem;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+
+  background: transparent;
+  color: var(--ui-secondary-color);
+
+  font-size: 0.75rem;
+
+  cursor: pointer;
+}
+
+.app-sidebar-unfriend-btn:hover,
+.app-sidebar-unblock-btn:hover {
+  color: var(--ui-body-color);
+
+  background: var(--ui-secondary-bg);
+}
+
+/* =========================================================
+   USER PROFILE (панель профілю іншого користувача)
+   ========================================================= */
+
+.user-profile {
+  padding: 1rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.user-profile-about {
+  margin: 0;
+
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user-profile-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  color: var(--ui-secondary-color);
+}
+
+.user-profile-value {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.user-profile-value.is-empty {
+  color: var(--ui-secondary-color);
+}
+
+/* =========================================================
+   PROFILE PANEL
+   ========================================================= */
+
+.app-panel-section {
+  padding: 0.85rem 1rem;
+
+  border-bottom: 1px solid var(--ui-border-color);
+}
+
+.app-panel-section-flush {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.app-panel-details {
+  border-bottom: 1px solid var(--ui-border-color);
+}
+
+.app-panel-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  list-style: none;
+}
+
+.app-panel-summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-panel-summary-label {
+  flex: 1 1 auto;
+}
+
+.app-panel-summary-chevron {
+  transition: transform 0.15s ease;
+}
+
+.app-panel-details[open] > .app-panel-summary .app-panel-summary-chevron {
+  transform: rotate(180deg);
+}
+
+.app-panel-details > summary {
+  padding: 0.7rem 1rem;
+
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.app-sidebar-theme-btn {
+  width: 100%;
+  padding: 0.55rem 1rem;
+
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  border: 0;
+
+  background: transparent;
+  color: var(--ui-body-color);
+
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-sidebar-theme-btn:hover {
+  background: var(--ui-secondary-bg);
+}
+
+.app-sidebar-theme-btn.is-active {
+  color: var(--ui-primary);
+  font-weight: 600;
+}
+
+/* Вкладена панель поверх бокової (напр. "Темний режим"). */
+.app-panel-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--ui-body-bg);
+}
+
+.app-panel-overlay-body {
+  flex: 1 1 auto;
+  min-height: 0;
+
+  overflow-y: auto;
+}
+
+.app-radio-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  padding: 0.85rem 1rem;
+
+  border-bottom: 1px solid var(--ui-border-color);
+
+  cursor: pointer;
+}
+
+.app-radio-row:hover {
+  background: var(--ui-secondary-bg);
+}
+
+.app-radio-row .form-check-input {
+  flex: 0 0 auto;
+
+  margin: 0;
+}
+
+/* Футер вкладеної панелі (кнопка "Зберегти" внизу). */
+.app-panel-overlay-footer {
+  flex: 0 0 auto;
+
+  padding: 0.75rem 1rem;
+
+  border-top: 1px solid var(--ui-border-color);
+}
+
+/* Рядок з перемикачем (form-switch) у вкладеній панелі, напр.
+   "Курсив"/"Жирний текст" у AppearanceView. Той самий вигляд, що й
+   .app-radio-row, але перемикач притиснутий праворуч. */
+.app-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  padding: 0.85rem 1rem;
+
+  border-bottom: 1px solid var(--ui-border-color);
+
+  cursor: pointer;
+}
+
+.app-switch-row:hover {
+  background: var(--ui-secondary-bg);
+}
+
+.app-switch-row .form-check-input {
+  cursor: pointer;
+}
+
+/* Назва обраного кольору в пункті "Змінити колір тексту". */
+.app-appearance-color-name {
+  font-weight: 400;
+  font-style: normal;
+  opacity: 0.75;
+}
+
+.room-group-label {
+  margin: 0;
+  padding: 0.75rem 0.75rem 0.3rem;
+
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  color: var(--ui-secondary-color);
+}
+
+/* =========================================================
+   ROOMS LIST (права панель, режим "rooms" — RoomsPanel.jsx)
+   ========================================================= */
+
+.room-list {
+  padding: 0 0.5rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.room-item {
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  border: 0;
+  border-radius: var(--ui-border-radius);
+
+  background: transparent;
+  color: var(--ui-body-color);
+
+  font-size: 0.92rem;
+  text-align: left;
+
+  cursor: pointer;
+}
+
+.room-item:hover,
+.room-item:focus-visible {
+  background: var(--ui-secondary-bg);
+}
+
+.room-item:focus {
+  outline: none;
+}
+
+.room-item.is-active {
+  font-weight: 600;
+
+  color: var(--ui-primary);
+  background: rgba(var(--ui-primary-rgb), 0.14);
+}
+
+.room-item-hash {
+  flex: 0 0 auto;
+
+  color: var(--ui-secondary-color);
+}
+
+.room-item.is-active .room-item-hash {
+  color: inherit;
+}
+
+.room-item-name {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-item-count {
+  flex: 0 0 auto;
+
+  font-size: 0.75rem;
+
+  color: var(--ui-secondary-color);
+}
+
+.room-item.is-active .room-item-count {
+  color: inherit;
+}

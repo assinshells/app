@@ -1,0 +1,166 @@
+/* =========================================================
+   TAILWIND CSS v4 — замість Bootstrap.
+   - theme / preflight: стандартні шари Tailwind;
+   - utilities позначені important (як утиліти в попередній верстці):
+     вони мають перемагати власні стилі застосунку з index.css;
+   - base: повертаємо типові стилі, які preflight скидає;
+   - components: кнопки, поля, модалки, меню тощо.
+   ========================================================= */
+@import "tailwindcss" important;
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 992px;
+}
+
+@layer base {
+  h1, h2, h3, h4, h5, h6 { margin-bottom: 0.5rem; font-weight: 500; line-height: 1.2; }
+  h1 { font-size: 2.5rem; }
+  h2 { font-size: 2rem; }
+  h3 { font-size: 1.75rem; }
+  h4 { font-size: 1.5rem; }
+  h5 { font-size: 1.25rem; }
+  h6 { font-size: 1rem; }
+  p, ul, ol, dl { margin-bottom: 1rem; }
+  ul, ol { padding-left: 2rem; }
+  ul { list-style: disc; }
+  ol { list-style: decimal; }
+  strong, b { font-weight: bolder; }
+  hr { margin: 1rem 0; border-top-width: 1px; opacity: 0.25; }
+  a { color: var(--ui-link-color); text-decoration: underline; }
+  a:hover { color: var(--ui-link-hover-color); }
+  img, svg, video, canvas { display: inline-block; vertical-align: middle; }
+  label { display: inline-block; }
+  button:not(:disabled), [role="button"]:not(:disabled), select:not(:disabled) { cursor: pointer; }
+}
+
+@layer components {
+  /* ---------- Кнопки ---------- */
+  .btn {
+    --ui-btn-color: var(--ui-body-color);
+    --ui-btn-bg: transparent;
+    --ui-btn-border-color: transparent;
+    @apply inline-block cursor-pointer select-none border px-3 py-1.5 text-center text-base leading-normal no-underline transition-colors duration-150;
+    border-radius: var(--ui-btn-border-radius, var(--ui-border-radius));
+    color: var(--ui-btn-color);
+    background-color: var(--ui-btn-bg);
+    border-color: var(--ui-btn-border-color);
+  }
+  .btn:hover {
+    text-decoration: none;
+    color: var(--ui-btn-hover-color, var(--ui-btn-color));
+    background-color: var(--ui-btn-hover-bg, var(--ui-btn-bg));
+    border-color: var(--ui-btn-hover-border-color, var(--ui-btn-border-color));
+  }
+  .btn:active, .btn-check:checked + .btn {
+    color: var(--ui-btn-active-color, var(--ui-btn-color));
+    background-color: var(--ui-btn-active-bg, var(--ui-btn-bg));
+    border-color: var(--ui-btn-active-border-color, var(--ui-btn-border-color));
+  }
+  .btn:disabled, .btn-check:disabled + .btn {
+    @apply pointer-events-none opacity-65;
+    color: var(--ui-btn-disabled-color, var(--ui-btn-color));
+    background-color: var(--ui-btn-disabled-bg, var(--ui-btn-bg));
+    border-color: var(--ui-btn-disabled-border-color, var(--ui-btn-border-color));
+  }
+  .btn-primary, .btn-danger, .btn-success { --ui-btn-color: #fff; }
+  .btn-outline-secondary { --ui-btn-color: #6c757d; --ui-btn-border-color: #6c757d; --ui-btn-hover-color: #fff; --ui-btn-hover-bg: #6c757d; --ui-btn-active-color: #fff; --ui-btn-active-bg: #6c757d; }
+  .btn-outline-danger { --ui-btn-color: var(--ui-danger); --ui-btn-border-color: var(--ui-danger); --ui-btn-hover-color: #fff; --ui-btn-hover-bg: var(--ui-danger); }
+  .btn-outline-warning { --ui-btn-color: var(--ui-warning); --ui-btn-border-color: var(--ui-warning); --ui-btn-hover-color: #000; --ui-btn-hover-bg: var(--ui-warning); }
+  .btn-link { --ui-btn-color: var(--ui-link-color); --ui-btn-hover-color: var(--ui-link-hover-color); @apply underline; }
+  .btn-link:hover { @apply underline; }
+  .btn-sm { @apply px-2 py-1 text-sm; }
+  .btn-check { @apply pointer-events-none absolute opacity-0; }
+  .btn-check:focus-visible + .btn { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+  .btn-group { @apply relative inline-flex align-middle; }
+  .btn-close {
+    @apply box-content inline-block size-[1em] shrink-0 cursor-pointer border-0 p-1 opacity-50 hover:opacity-80;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath d='M.3.3a1 1 0 0 1 1.4 0L8 6.6 14.3.3a1 1 0 1 1 1.4 1.4L9.4 8l6.3 6.3a1 1 0 0 1-1.4 1.4L8 9.4l-6.3 6.3a1 1 0 0 1-1.4-1.4L6.6 8 .3 1.7a1 1 0 0 1 0-1.4z'/%3e%3c/svg%3e") center / 1em no-repeat;
+  }
+
+  /* ---------- Поля ---------- */
+  .form-control, .form-select {
+    @apply block w-full border px-3 py-1.5 text-base leading-normal;
+    color: var(--ui-body-color);
+    background-color: var(--ui-body-bg);
+    border-color: var(--ui-border-color);
+    border-radius: var(--ui-border-radius);
+  }
+  textarea.form-control { min-height: calc(1.5em + 0.75rem + 2px); }
+  .form-select {
+    @apply appearance-none pr-9;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23808a94' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 16px 12px;
+  }
+  .form-label { @apply mb-2; }
+  .form-text { @apply mt-1 text-[0.875em]; color: var(--ui-secondary-color); }
+  .input-group { @apply relative flex w-full items-stretch; }
+  .input-group > .form-control { @apply w-px min-w-0 flex-auto rounded-l-none; }
+  .input-group-text { @apply flex items-center border border-r-0 px-3 py-1.5; border-color: var(--ui-border-color); border-radius: var(--ui-border-radius) 0 0 var(--ui-border-radius); background: var(--ui-secondary-bg); }
+  .invalid-feedback { @apply mt-1 hidden w-full text-[0.875em]; color: var(--ui-danger); }
+  .is-invalid { border-color: var(--ui-danger); }
+
+  /* ---------- Checkbox / radio / switch ---------- */
+  .form-check { @apply mb-0.5 block min-h-6 pl-6; }
+  .form-check-input {
+    @apply float-left -ml-6 mt-1 size-4 appearance-none border bg-center bg-no-repeat;
+    border-color: var(--ui-border-color);
+    background-color: var(--ui-body-bg);
+    background-size: contain;
+    border-radius: 0.25em;
+  }
+  .form-check-input[type="radio"] { @apply rounded-full; }
+  .form-check-input:checked { background-color: var(--ui-primary); border-color: var(--ui-primary); }
+  .form-check-input[type="checkbox"]:checked { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e"); }
+  .form-check-input[type="radio"]:checked { background-image: var(--ui-form-check-bg-image, url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23fff'/%3e%3c/svg%3e")); }
+  .form-check-input:disabled ~ .form-check-label { @apply opacity-50; }
+  .form-switch { @apply pl-10; }
+  .form-switch .form-check-input {
+    @apply -ml-10 w-8 rounded-full bg-left transition-[background-position] duration-150;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23808a94'/%3e%3c/svg%3e");
+  }
+  .form-switch .form-check-input:checked { @apply bg-right; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e"); }
+
+  /* ---------- Alert / badge / spinner ---------- */
+  .alert { @apply relative mb-4 border p-4; border-radius: var(--ui-border-radius); }
+  .alert-warning { @apply border-[#ffe69c] bg-[#fff3cd] text-[#664d03] dark:border-[#997404] dark:bg-[#332701] dark:text-[#ffda6a]; }
+  .alert-danger { @apply border-[#f1aeb5] bg-[#f8d7da] text-[#58151c] dark:border-[#842029] dark:bg-[#2c0b0e] dark:text-[#ea868f]; }
+  .alert-success { @apply border-[#a3cfbb] bg-[#d1e7dd] text-[#0a3622] dark:border-[#0f5132] dark:bg-[#051b11] dark:text-[#75b798]; }
+  .badge { @apply inline-block whitespace-nowrap px-[0.65em] py-[0.35em] text-center align-baseline text-xs font-bold leading-none text-white; border-radius: var(--ui-border-radius); }
+  .spinner-border { @apply inline-block size-8 shrink-0 animate-spin rounded-full border-4 border-current border-r-transparent align-middle; }
+  .spinner-border-sm { @apply size-4 border-2; }
+
+  /* ---------- Модалки (поведінка: shared/lib/uiControls.js) ---------- */
+  .modal { @apply fixed inset-0 hidden h-full w-full overflow-y-auto overflow-x-hidden outline-0; z-index: 1065; }
+  .modal.show { @apply block; }
+  .modal-backdrop { @apply fixed inset-0 bg-black/50; z-index: 1060; }
+  body.modal-open { @apply overflow-hidden; }
+  .modal-dialog { @apply pointer-events-none relative m-2 sm:mx-auto sm:my-7 sm:max-w-[500px]; }
+  .modal-sm { @apply sm:max-w-[300px]; }
+  .modal-lg { @apply lg:max-w-[800px]; }
+  .modal-dialog-centered { @apply flex min-h-[calc(100%-1rem)] items-center sm:min-h-[calc(100%-3.5rem)]; }
+  .modal-content { @apply pointer-events-auto relative flex w-full flex-col outline-0; color: var(--ui-body-color); background: var(--ui-body-bg); border-radius: var(--ui-border-radius); }
+  .modal-dialog-scrollable { @apply h-[calc(100%-1rem)] sm:h-[calc(100%-3.5rem)]; }
+  .modal-dialog-scrollable .modal-content { @apply max-h-full overflow-hidden; }
+  .modal-dialog-scrollable .modal-body { @apply overflow-y-auto; }
+  .modal-header { @apply flex shrink-0 items-center justify-between border-b p-4; border-color: var(--ui-border-color); }
+  .modal-title { @apply m-0 leading-normal; }
+  .modal-body { @apply relative flex-auto p-4; }
+  .modal-footer { @apply flex shrink-0 flex-wrap items-center justify-end gap-2 border-t p-3; border-color: var(--ui-border-color); }
+
+  /* ---------- Випадаючі меню ---------- */
+  .dropdown, .dropup { @apply relative; }
+  .dropdown-menu { @apply absolute left-0 top-full z-[1000] m-0 mt-0.5 hidden min-w-40 border py-2 text-left text-base; color: var(--ui-body-color); background: var(--ui-body-bg); border-color: var(--ui-border-color); border-radius: var(--ui-border-radius); }
+  .dropdown-menu.show { @apply block; }
+  .dropup .dropdown-menu { @apply bottom-full top-auto mb-0.5 mt-0; }
+  .dropdown-item { @apply block w-full whitespace-nowrap px-4 py-1 no-underline hover:no-underline; color: var(--ui-body-color); }
+  .dropdown-item:hover, .dropdown-item:focus-visible { background: var(--ui-secondary-bg); color: var(--ui-body-color); }
+  .dropdown-header { @apply m-0 block whitespace-nowrap px-4 py-2 text-sm; color: var(--ui-secondary-color); }
+
+  .container-fluid { @apply w-full px-3; }
+}

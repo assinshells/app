@@ -1,0 +1,111 @@
+/* =========================================================
+   COLOR RADIO PICKER
+   Повноцінні кольорові кружки (а не маленька крапка позаду
+   нативної радіокнопки, як у попередній версії): сам input
+   візуально прихований (але лишається в DOM/доступний з
+   клавіатури — див. .color-radio-input нижче), вибір видно по
+   кільцю-обведенню навколо кружка. При наведенні з'являється
+   нативний браузерний тултип з назвою кольору (title на
+   .color-radio-option, без додаткового JS), а під усією палітрою —
+   назва поточно обраного кольору (див. .color-radio-selected-name,
+   текст рендериться через getColorLabel(color), не в CSS).
+   Рендериться в розкривному меню "Змінити колір тексту"
+   (widgets/side-panel/ui/AppearanceView.jsx).
+   ========================================================= */
+
+.color-radio-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.color-radio-option {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 20px;
+  height: 20px;
+
+  cursor: pointer;
+}
+
+/* Сам кольоровий кружок — тепер на всю ширину елемента (раніше
+   був 12px "підкладом" позаду видимої радіокнопки). Тонка рамка
+   у кольорі бордера потрібна білому/дуже світлим відтінкам, щоб
+   не зливатися зі світлим фоном картки. */
+.color-radio-swatch {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+
+  border-radius: 50%;
+  border: 1px solid var(--ui-border-color);
+  background: var(--swatch-color);
+
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+[data-theme="dark"] .color-radio-swatch {
+  /* Скоригований під темну тему відтінок (COLOR_OPTIONS[].hexDark) —
+     деякі кольори на темному фоні інакше або губляться (чорний,
+     темно-синій, бордовий, коричневий), або сліплять (жовтий, білий). */
+  background: var(--swatch-color-dark, var(--swatch-color));
+}
+
+.color-radio-option:hover .color-radio-swatch {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px rgba(var(--ui-body-color-rgb), 0.12);
+}
+
+/* Нативний input лишається в DOM і доступним (клавіатура, скрін-рідери),
+   але візуально прихований класичним "clip" прийомом замість display:
+   none — це зберігає фокус і взаємодію з клавіатури. */
+.color-radio-input {
+  position: absolute;
+  z-index: 1;
+
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Кільце-обведення навколо обраного кольору — головний індикатор
+   вибору (замість нативної крапки радіокнопки, якої тепер не видно). */
+.color-radio-input:checked ~ .color-radio-swatch {
+  box-shadow:
+    0 0 0 2px var(--ui-body-bg),
+    0 0 0 4px var(--swatch-color);
+}
+
+[data-theme="dark"] .color-radio-input:checked ~ .color-radio-swatch {
+  box-shadow:
+    0 0 0 2px var(--ui-body-bg),
+    0 0 0 4px var(--swatch-color-dark, var(--swatch-color));
+}
+
+.color-radio-input:focus-visible ~ .color-radio-swatch {
+  outline: 2px solid rgba(var(--ui-primary-rgb), 0.6);
+  outline-offset: 3px;
+}
+
+/* Назва поточно обраного кольору під палітрою (за замовчуванням —
+   "Чорний" на світлій темі / "Білий" на темній, див.
+   getDefaultColorForTheme у color.constants.js). Сам колір тексту
+   задається інлайн-стилем у RegisterForm.jsx рівно тим hex/hexDark, яким
+   намальований обраний свотч, — так одразу видно, як нік виглядатиме
+   в чаті, а не просто нейтральним підписом. */
+.color-radio-selected-name {
+  margin-top: 0.6rem;
+
+  font-size: 0.85rem;
+  font-weight: 700;
+}
