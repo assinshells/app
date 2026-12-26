@@ -63,7 +63,8 @@ export function TurnstileWidget({ siteKey, onToken, onError, ref }) {
         if (cancelled || !containerRef.current) return;
         widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: siteKey,
-          theme: "auto",
+          // віджет живе лише на завжди темній картці авторизації
+          theme: "dark",
           callback: (token) => callbacksRef.current.onToken?.(token),
           "expired-callback": () => callbacksRef.current.onToken?.(null),
           "error-callback": () => {

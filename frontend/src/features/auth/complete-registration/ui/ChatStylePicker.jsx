@@ -5,7 +5,6 @@ import {
   getColorLabel,
   getEffectiveColorHex,
 } from "@shared/constants/color.constants.js";
-import { useIsDarkTheme } from "@shared/lib/theme.js";
 
 // Стать на реєстрації. "unknown" — «Не вказувати», обрано за замовчуванням.
 // Значення збігаються з GENDER_VALUES на бекенді.
@@ -34,9 +33,9 @@ const REGISTRATION_COLORS = COLOR_OPTIONS.filter((o) => o.value !== "white");
  * onChange: (patch) => void
  */
 export function ChatStylePicker({ value, onChange, disabled }) {
-  const isDarkTheme = useIsDarkTheme();
   const { color, bold, italic, gender } = value;
-  const colorHex = getEffectiveColorHex(color, isDarkTheme);
+  // Картка авторизації завжди темна, незалежно від теми застосунку.
+  const colorHex = getEffectiveColorHex(color, true);
   const textStyle = {
     color: colorHex,
     fontWeight: bold ? 700 : undefined,

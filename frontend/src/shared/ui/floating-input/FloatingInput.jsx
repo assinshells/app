@@ -5,10 +5,30 @@
  *
  * placeholder=" " обов'язковий: на ньому тримається :placeholder-shown.
  * suffix — елемент усередині поля праворуч (напр. «показати пароль»).
+ * icon — якщо передано, замість плаваючого підпису малюється поле з
+ * іконкою зліва, а label стає placeholder (екран входу).
  * Решта пропсів передається в <input>.
  */
-export function FloatingInput({ id, label, suffix, className = "", ...props }) {
+export function FloatingInput({ id, label, icon, suffix, className = "", ...props }) {
   const invalid = props["aria-invalid"];
+
+  if (icon) {
+    return (
+      <div className="auth-field">
+        <span aria-hidden="true">{icon}</span>
+        <label htmlFor={id} className="sr-only">
+          {label}
+        </label>
+        <input
+          id={id}
+          placeholder={label}
+          className={`auth-field-input ${className}`}
+          {...props}
+        />
+        {suffix}
+      </div>
+    );
+  }
 
   return (
     <div className="relative">

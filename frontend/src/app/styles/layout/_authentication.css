@@ -1,5 +1,5 @@
 /* =========================================================
-   AUTH LAYOUT — картка форми праворуч для всіх сторінок
+   AUTH LAYOUT — фон-ілюстрація й картка форми праворуч для всіх сторінок
    авторизації (вхід, реєстрація, відновлення пароля).
    Поля — FloatingInput (floating_outlined), кнопки — з tailwind.css.
    ========================================================= */
@@ -14,37 +14,41 @@
 }
 
 /* =========================================================
-   AUTH COLOR SCHEME — фірмова палітра (#00aeef, #f5d547, #e84b3c + #70bf54, #f7941d), ЛИШЕ для сторінок
-   авторизації. Змінні Bootstrap перевизначені на .auth-root, тому
-   чат (який користується глобальними токенами з themes/) не
-   змінюється. Усі пари "текст/фон" перевірені на контраст WCAG AA.
+   AUTH COLOR SCHEME — «Dump»: фіолетовий + лаймовий на темному.
+   Екрани авторизації ЗАВЖДИ темні (фон — нічна ілюстрація):
+   AuthLayout ставить data-theme="dark" на .auth-root. Чат і його
+   світла/темна теми не змінюються.
    ========================================================= */
 
 .auth-root {
-  /* фон картки; фон сторінки — типовий із themes/ */
-  --auth-card-bg: #ffffff;
-  --auth-text: #14232b;
-  --auth-muted: #51656f;
-  --auth-border: #cfdfe8;
-  --auth-primary: #00aeef;
-  --auth-primary-rgb: 0, 174, 239;
-  --auth-primary-hover: #0096cf;
-  --auth-primary-active: #007fb2;
-  /* #00aeef світлий — на ньому читається лише темний текст */
-  --auth-on-primary: #06222f;
-  /* темніший відтінок основного синього для текстових посилань (WCAG AA) */
-  --auth-link: #0079a8;
-  --auth-link-hover: #005f85;
-  --auth-accent: #f7941d;
-  --auth-danger: #c93a2c;
+  --auth-page-bg: #0f0d19;
+  /* непрозорий: потрібен для autofill і селектів */
+  --auth-card-bg: #171524;
+  --auth-field-bg: #201e2f;
+  --auth-text: #f4f2fb;
+  --auth-muted: #a29db9;
+  --auth-border: #35314a;
+  --auth-primary: #6d3cf5;
+  --auth-primary-rgb: 109, 60, 245;
+  --auth-primary-hover: #7c50f8;
+  --auth-primary-active: #5b2bdc;
+  --auth-on-primary: #ffffff;
+  --auth-link: #a98bff;
+  --auth-link-hover: #c3adff;
+  --auth-accent: #b6f23a;
+  --auth-danger: #ff7b7b;
 
   position: relative;
   min-height: 100vh;
   color: var(--auth-text);
+  background: var(--auth-page-bg) url("../../../shared/assets/auth/auth-bg.webp")
+    left center / cover no-repeat;
 
+  --ui-body-bg: var(--auth-card-bg);
   --ui-body-color: var(--auth-text);
   --ui-secondary-color: var(--auth-muted);
   --ui-border-color: var(--auth-border);
+  --ui-border-radius: 0.625rem;
   --ui-primary: var(--auth-primary);
   --ui-primary-rgb: var(--auth-primary-rgb);
   --ui-link-color: var(--auth-link);
@@ -53,27 +57,11 @@
   --ui-danger-text-emphasis: var(--auth-danger);
 }
 
-[data-theme="dark"] .auth-root {
-  --auth-card-bg: var(--ui-body-bg);
-  --auth-text: #dcebf2;
-  --auth-muted: #98b0bc;
-  --auth-border: #4d5a67;
-  --auth-primary: #00aeef;
-  --auth-primary-rgb: 0, 174, 239;
-  --auth-primary-hover: #33c0f3;
-  --auth-primary-active: #66d0f6;
-  --auth-on-primary: #06222f;
-  --auth-link: #4cc6f4;
-  --auth-link-hover: #80d6f7;
-  --auth-accent: #f7941d;
-  --auth-danger: #ff7b6b;
-}
-
 /* Поля й селекти: фон картки, у фокусі лише акцентна рамка (без тіні) */
-.auth-root .form-control,
-.auth-root .form-select {
+.auth-root[data-theme] .form-control,
+.auth-root[data-theme] .form-select {
   color: var(--auth-text);
-  background-color: var(--auth-card-bg);
+  background-color: var(--auth-field-bg);
   border-color: var(--auth-border);
 }
 
@@ -134,9 +122,6 @@
   border-color: var(--auth-primary);
 }
 
-[data-theme="dark"] .auth-root .form-check-input:checked[type="radio"] {
-  --ui-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%2306222f'/%3e%3c/svg%3e");
-}
 
 /* Помилки */
 .auth-root [class~="text-(--ui-danger)"] {
@@ -145,7 +130,7 @@
 
 /* Блок вибору кімнати: фон у тон полів */
 .auth-root .room-block {
-  background-color: var(--auth-card-bg);
+  background-color: var(--auth-field-bg);
 }
 
 /* Шрифт: заголовок темніший і щільніший, підзаголовок — приглушений */
@@ -173,37 +158,63 @@
   color: inherit;
 }
 
-/* Логотип — по центру над формою (першим елементом .auth-panel) */
+/* Логотип: значок + назва, зліва над заголовком */
 .auth-logo {
-  align-self: center;
+  align-self: flex-start;
   display: inline-flex;
-  line-height: 0;
+  align-items: center;
+  gap: 16px;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.auth-root a.auth-logo:hover {
+  text-decoration: none;
 }
 
 .auth-logo-img {
   display: block;
-  height: 28px;
+  height: 72px;
   width: auto;
 }
 
-/* Картка форми: на вузьких екранах по центру, від 768px — праворуч */
+/* Картка форми: на вузьких екранах по центру, від 1024px — праворуч */
 .auth-panel {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 20px;
   width: calc(100% - 32px);
-  max-width: 400px;
+  max-width: 460px;
   margin: auto;
   padding: 24px;
-  border: 1px solid var(--auth-border);
-  border-radius: var(--ui-border-radius);
-  background-color: var(--auth-card-bg);
+  border: 1px solid rgba(169, 139, 255, 0.22);
+  border-radius: 24px;
+  background-color: rgba(23, 21, 36, 0.92);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 480px) {
   .auth-panel {
-    margin-right: clamp(32px, 8vw, 160px);
+    padding: 40px 48px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .auth-panel {
+    margin-right: clamp(32px, 6vw, 120px);
+  }
+}
+
+/* Вузькі екрани: картка поверх ілюстрації, тож фон приглушений */
+@media (max-width: 1023px) {
+  .auth-root {
+    background-image: linear-gradient(rgba(15, 13, 25, 0.6), rgba(15, 13, 25, 0.6)),
+      url("../../../shared/assets/auth/auth-bg.webp");
+    background-position: 25% center;
   }
 }
 
@@ -218,7 +229,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  text-align: center;
+  text-align: start;
 }
 
 .auth-title {
@@ -431,4 +442,59 @@
    її малює сама рамка. */
 .reg-style-frame .app-switch-row:last-of-type {
   border-bottom: 0;
+}
+
+/* Поле з іконкою (FloatingInput з пропом icon) */
+.auth-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  min-height: 56px;
+  padding-inline: 18px;
+  border: 1px solid var(--auth-border);
+  border-radius: 12px;
+  background-color: var(--auth-field-bg);
+  color: var(--auth-muted);
+  transition: border-color 0.15s ease;
+}
+
+.auth-field:focus-within {
+  border-color: var(--auth-link);
+}
+
+.auth-field .auth-field-input {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1rem;
+  color: var(--auth-text);
+}
+
+.auth-field .auth-field-input:autofill {
+  box-shadow: inset 0 0 0 100px var(--auth-field-bg);
+  -webkit-text-fill-color: var(--auth-text);
+}
+
+.auth-field .input-toggle-btn {
+  position: static;
+  transform: none;
+}
+
+.auth-panel .btn-primary {
+  min-height: 52px;
+  font-size: 1rem;
+}
+
+/* table-layout: fixed — щоб картка не розпирала таблицю ширше екрана */
+.auth-root .table {
+  table-layout: fixed;
+}
+
+/* Невибрані радіо/чекбокси мають бути помітні на темному */
+.auth-root .form-check-input:not(:checked) {
+  border-color: var(--auth-muted);
 }

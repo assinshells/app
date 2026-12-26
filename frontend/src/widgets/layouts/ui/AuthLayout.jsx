@@ -1,6 +1,6 @@
 import SimpleBar from "simplebar-react";
 import { ArrowLeft } from "lucide-react";
-import brandImage from "@shared/assets/logo/brand.png";
+import brandImage from "@shared/assets/logo/dump-icon.png";
 import { APP_NAME } from "@shared/constants/auth.constants.js";
 
 /**
@@ -12,7 +12,7 @@ import { APP_NAME } from "@shared/constants/auth.constants.js";
  */
 export function AuthLayout({ children, title, subtitle, onBack }) {
   return (
-    <div className="auth-root">
+    <div className="auth-root" data-theme="dark">
       {/* height (не maxHeight): SimpleBar рахує область скролу за фактичною
           висотою свого контенту лише тоді, коли сам корінь має явну висоту. */}
       <SimpleBar style={{ height: "100vh" }} autoHide={true}>
@@ -21,7 +21,8 @@ export function AuthLayout({ children, title, subtitle, onBack }) {
             <div className="auth-single">
               <div className="auth-panel">
                 <a href="/" className="auth-logo">
-                  <img src={brandImage} alt={APP_NAME} className="auth-logo-img" />
+                  <img src={brandImage} alt="" className="auth-logo-img" />
+                  <span>{APP_NAME}</span>
                 </a>
 
                 {onBack && (

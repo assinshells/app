@@ -1,6 +1,6 @@
 import { FloatingInput } from "@shared/ui/floating-input";
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock, User } from "lucide-react";
 import { useLoginStore } from "@features/auth/login/model/useLoginStore.js";
 import {
   DEFAULT_ROOM,
@@ -62,6 +62,8 @@ export function LoginForm({ onSuccess, onRegistrationRequired, onForgot }) {
                 id="loginInput"
                 type="text"
                 label="Нікнейм"
+                icon={<User size={20} />}
+                autoComplete="username"
                 value={login}
                 onChange={(e) => setLogin(e.target.value)}
                 required
@@ -74,6 +76,8 @@ export function LoginForm({ onSuccess, onRegistrationRequired, onForgot }) {
                 id="passwordInput"
                 type={showPassword ? "text" : "password"}
                 label="Пароль"
+                icon={<Lock size={20} />}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -164,9 +168,10 @@ export function LoginForm({ onSuccess, onRegistrationRequired, onForgot }) {
             <button
               type="submit"
               disabled={loading}
-              className="btn btn-primary w-full"
+              className="btn btn-primary inline-flex w-full items-center justify-center gap-2"
             >
               {loading ? "Заходимо..." : "Увійти в чат"}
+              {!loading && <ArrowRight size={18} aria-hidden="true" />}
             </button>
           </div>
 
@@ -182,6 +187,7 @@ export function LoginForm({ onSuccess, onRegistrationRequired, onForgot }) {
             >
               Забули пароль?
             </a>
+            <span className="auth-links-text">Новенький? Просто введи нік.</span>
           </div>
         </div>
       </form>
