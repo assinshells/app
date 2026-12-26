@@ -27,7 +27,7 @@ const REGISTRATION_COLORS = COLOR_OPTIONS.filter((o) => o.value !== "white");
  *  - розкривне меню «Змінити колір тексту» з палітрою;
  *  - перемикачі «Курсив» і «Жирний текст»;
  * усе в одній рамці; обраний вигляд видно одразу в заголовку «Змінити колір тексту».
- * Окремо над рамкою — вибір статі.
+ * Окремо над нею, у власній рамці, — вибір статі (радіокнопки).
  *
  * Контрольований компонент: стан живе у CompleteRegistrationForm.
  * value: { color, bold, italic, gender }
@@ -45,33 +45,33 @@ export function ChatStylePicker({ value, onChange, disabled }) {
 
   return (
     <div className="reg-style">
-      <div>
+      <div
+        className="reg-style-frame reg-gender"
+        role="radiogroup"
+        aria-labelledby="regGenderLabel"
+      >
         <div className="reg-style-title" id="regGenderLabel">
           Стать
         </div>
-        <div
-          className="btn-group w-full"
-          role="radiogroup"
-          aria-labelledby="regGenderLabel"
-        >
+        <div className="reg-gender-options">
           {GENDER_CHOICES.map((option) => {
             const id = `regGender-${option.value}`;
             return (
-              <span key={option.value} className="reg-gender-item">
+              <div key={option.value} className="form-check mb-0">
                 <input
                   type="radio"
-                  className="btn-check"
+                  className="form-check-input"
                   name="registrationGender"
                   id={id}
-                  autoComplete="off"
+                  value={option.value}
                   checked={gender === option.value}
                   disabled={disabled}
                   onChange={() => onChange({ gender: option.value })}
                 />
-                <label className="btn btn-outline-secondary" htmlFor={id}>
+                <label className="form-check-label" htmlFor={id}>
                   {option.label}
                 </label>
-              </span>
+              </div>
             );
           })}
         </div>

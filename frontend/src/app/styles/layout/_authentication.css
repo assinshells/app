@@ -438,34 +438,6 @@
   color: var(--ui-secondary-color);
 }
 
-/* Три кнопки статі рівної ширини в одному ряду */
-.reg-gender-item {
-  display: flex;
-  flex: 1 1 0;
-}
-
-.reg-gender-item .btn {
-  flex: 1 1 auto;
-  padding-inline: 0.4rem;
-
-  font-size: 0.85rem;
-  border-radius: 0;
-}
-
-.reg-gender-item:first-child .btn {
-  border-top-left-radius: var(--ui-border-radius);
-  border-bottom-left-radius: var(--ui-border-radius);
-}
-
-.reg-gender-item:last-child .btn {
-  border-top-right-radius: var(--ui-border-radius);
-  border-bottom-right-radius: var(--ui-border-radius);
-}
-
-.reg-gender-item + .reg-gender-item .btn {
-  margin-left: -1px;
-}
-
 /* Рамка навколо блоку «колір + шрифт» (повторює вигляд панелі
    Налаштування -> Зовнішній вигляд, але в одній картці). */
 .reg-style-frame {
@@ -480,6 +452,17 @@
    її малює сама рамка. */
 .reg-style-frame .app-switch-row:last-of-type {
   border-bottom: 0;
+}
+
+/* Стать: радіокнопки в окремій рамці */
+.reg-gender {
+  padding: 0.625rem 0.75rem;
+}
+
+.reg-gender-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
 
 /* =========================================================
@@ -557,17 +540,6 @@
   height: var(--auth-control-height);
   padding-block: 0;
   border-radius: var(--auth-control-radius);
-}
-
-/* група «Стать»: заокруглені лише крайні кнопки */
-.auth-panel .reg-gender-item:not(:first-child) .btn {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.auth-panel .reg-gender-item:not(:last-child) .btn {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
 }
 
 /* table-layout: fixed — щоб картка не розпирала таблицю ширше екрана */

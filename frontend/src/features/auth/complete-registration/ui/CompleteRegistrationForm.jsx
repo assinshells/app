@@ -144,9 +144,9 @@ export function CompleteRegistrationForm({ login, onSuccess, onBack }) {
 
             <p className="mb-0" id="completeNewNick">
               Реєстрація нового ніка{" "}
-              <strong className="wrap-break-word">
-                {serverLogin ?? login}
-              </strong>
+              [{" "}
+              <strong className="wrap-break-word">{serverLogin ?? login}</strong>
+              {" "}]
             </p>
 
             <ChatStylePicker
