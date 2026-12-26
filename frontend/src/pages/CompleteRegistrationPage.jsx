@@ -2,6 +2,7 @@ import { AuthLayout } from "@widgets/layouts";
 import { CompleteRegistrationForm } from "@features/auth/complete-registration/ui/CompleteRegistrationForm.jsx";
 import { useCompleteRegistrationStore } from "@features/auth/complete-registration/model/useCompleteRegistrationStore.js";
 import { AUTH_SCREENS } from "@shared/constants/auth.constants.js";
+import { useRandomHeading } from "@shared/lib/useRandomHeading.js";
 
 /**
  * Сторінка завершення реєстрації (екран COMPLETE_REGISTRATION) — останній
@@ -15,6 +16,7 @@ export function CompleteRegistrationPage({
   onNavigate,
   onLoginSuccess,
 }) {
+  const heading = useRandomHeading(AUTH_SCREENS.COMPLETE_REGISTRATION);
   // "Назад": скасовуємо незавершену реєстрацію на сервері (сесія в Redis
   // і cookie) і повертаємось на сторінку входу. 
   const handleBack = async () => {
@@ -26,8 +28,8 @@ export function CompleteRegistrationPage({
 
   return (
     <AuthLayout
-      title="Ще мить — і готово"
-      subtitle="Заверши останній крок, щоб продовжити."
+      title={heading.title}
+      subtitle={heading.subtitle}
       onBack={handleBack}
     >
       <CompleteRegistrationForm

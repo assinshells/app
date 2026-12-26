@@ -2,6 +2,7 @@ import { AuthLayout } from "@widgets/layouts";
 import { RegistrationNoticeForm } from "@features/auth/registration-notice/ui/RegistrationNoticeForm.jsx";
 import { useCompleteRegistrationStore } from "@features/auth/complete-registration/model/useCompleteRegistrationStore.js";
 import { AUTH_SCREENS } from "@shared/constants/auth.constants.js";
+import { useRandomHeading } from "@shared/lib/useRandomHeading.js";
 
 /**
  * Проміжна сторінка між входом і реєстрацією (екран REGISTRATION_NOTICE).
@@ -9,6 +10,7 @@ import { AUTH_SCREENS } from "@shared/constants/auth.constants.js";
  * "Назад" скасовує її (як і на сторінці завершення реєстрації).
  */
 export function RegistrationNoticePage({ login, room, onNavigate }) {
+  const heading = useRandomHeading(AUTH_SCREENS.REGISTRATION_NOTICE);
   const handleBack = async () => {
     const store = useCompleteRegistrationStore.getState();
     await store.cancel();
@@ -18,8 +20,8 @@ export function RegistrationNoticePage({ login, room, onNavigate }) {
 
   return (
     <AuthLayout
-      title="Перед реєстрацією"
-      subtitle="Ознайомтеся з умовами, щоб продовжити."
+      title={heading.title}
+      subtitle={heading.subtitle}
       onBack={handleBack}
     >
       <RegistrationNoticeForm

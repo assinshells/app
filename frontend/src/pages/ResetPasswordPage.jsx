@@ -1,12 +1,14 @@
 import { AuthLayout } from "@widgets/layouts";
 import { ResetPasswordForm } from "@features/auth/reset-password/ui/ResetPasswordForm.jsx";
 import { AUTH_SCREENS } from "@shared/constants/auth.constants.js";
+import { useRandomHeading } from "@shared/lib/useRandomHeading.js";
 
 export function ResetPasswordPage({ onNavigate, verifiedToken }) {
+  const heading = useRandomHeading(AUTH_SCREENS.RESET);
   return (
     <AuthLayout
-      title="Час для нового пароля"
-      subtitle="Створи надійний пароль і повертайся до спілкування."
+      title={heading.title}
+      subtitle={heading.subtitle}
       onBack={() => onNavigate(AUTH_SCREENS.LOGIN)}
     >
       <ResetPasswordForm
