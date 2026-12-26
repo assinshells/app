@@ -5,6 +5,7 @@ import {
   getColorLabel,
   getEffectiveColorHex,
 } from "@shared/constants/color.constants.js";
+import { useIsDarkTheme } from "@shared/lib/theme.js";
 
 // Стать на реєстрації. "unknown" — «Не вказувати», обрано за замовчуванням.
 // Значення збігаються з GENDER_VALUES на бекенді.
@@ -15,8 +16,8 @@ const GENDER_CHOICES = Object.freeze([
 ]);
 
 // "Білий" у палітрі реєстрації не показуємо: типовий "чорний" на темній
-// темі вже малюється світлим відтінком (hexDark), тож окремий білий
-// свотч виглядав би дублем. Значення "white" лишається дійсним —
+// темі вже малюється світлим відтінком (hexDark), а на світлій білий
+// не читається, тож білий свотч виглядав би дублем. Значення "white" лишається дійсним —
 // його можна змінити пізніше в Налаштуваннях -> Зовнішній вигляд.
 const REGISTRATION_COLORS = COLOR_OPTIONS.filter((o) => o.value !== "white");
 
@@ -34,8 +35,8 @@ const REGISTRATION_COLORS = COLOR_OPTIONS.filter((o) => o.value !== "white");
  */
 export function ChatStylePicker({ value, onChange, disabled }) {
   const { color, bold, italic, gender } = value;
-  // Картка авторизації завжди темна, незалежно від теми застосунку.
-  const colorHex = getEffectiveColorHex(color, true);
+  const isDark = useIsDarkTheme();
+  const colorHex = getEffectiveColorHex(color, isDark);
   const textStyle = {
     color: colorHex,
     fontWeight: bold ? 700 : undefined,

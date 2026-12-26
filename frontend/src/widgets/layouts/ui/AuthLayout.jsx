@@ -12,7 +12,7 @@ import { APP_NAME } from "@shared/constants/auth.constants.js";
  */
 export function AuthLayout({ children, title, subtitle, onBack }) {
   return (
-    <div className="auth-root" data-theme="dark">
+    <div className="auth-root">
       {/* height (не maxHeight): SimpleBar рахує область скролу за фактичною
           висотою свого контенту лише тоді, коли сам корінь має явну висоту. */}
       <SimpleBar style={{ height: "100vh" }} autoHide={true}>

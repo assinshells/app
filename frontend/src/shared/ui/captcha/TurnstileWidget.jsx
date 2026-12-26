@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef } from "react";
+import { useIsDarkTheme } from "@shared/lib/theme.js";
 
 const SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -39,6 +40,7 @@ const loadTurnstile = () => {
 export function TurnstileWidget({ siteKey, onToken, onError, ref }) {
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
+  const isDark = useIsDarkTheme();
   // Колбеки тримаємо в ref, щоб віджет не перемальовувався при кожному
   // рендері батька.
   const callbacksRef = useRef({ onToken, onError });
@@ -63,8 +65,7 @@ export function TurnstileWidget({ siteKey, onToken, onError, ref }) {
         if (cancelled || !containerRef.current) return;
         widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: siteKey,
-          // віджет живе лише на завжди темній картці авторизації
-          theme: "dark",
+          theme: isDark ? "dark" : "light",
           callback: (token) => callbacksRef.current.onToken?.(token),
           "expired-callback": () => callbacksRef.current.onToken?.(null),
           "error-callback": () => {
@@ -81,8 +82,10 @@ export function TurnstileWidget({ siteKey, onToken, onError, ref }) {
         window.turnstile.remove(widgetIdRef.current);
         widgetIdRef.current = null;
       }
+      // після перемальовування (зміна теми) старий токен недійсний
+      callbacksRef.current.onToken?.(null);
     };
-  }, [siteKey]);
+  }, [siteKey, isDark]);
 
   return <div ref={containerRef} className="flex justify-center" />;
 }

@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { FloatingInput } from "@shared/ui/floating-input";
 import { useState } from "react";
 import { useResetPasswordStore } from "@features/auth/reset-password/model/useResetPasswordStore.js";
@@ -21,6 +22,7 @@ export function ResetPasswordForm({ verifiedToken, onSuccess }) {
         <div>
           <FloatingInput
             id="passwordInput"
+            icon={<Lock size={18} />}
             type="password"
             label="Новий пароль"
             autoComplete="new-password"
@@ -33,6 +35,7 @@ export function ResetPasswordForm({ verifiedToken, onSuccess }) {
         <div>
           <FloatingInput
             id="confirmPasswordInput"
+            icon={<Lock size={18} />}
             type="password"
             label="Повторіть пароль"
             autoComplete="new-password"

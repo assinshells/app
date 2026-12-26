@@ -1,3 +1,4 @@
+import { Mail } from "lucide-react";
 import { FloatingInput } from "@shared/ui/floating-input";
 import { useState } from "react";
 import { useForgotPasswordStore } from "@features/auth/forgot-password/model/useForgotPasswordStore.js";
@@ -20,6 +21,7 @@ export function ForgotPasswordForm({ onSuccess }) {
         <div>
           <FloatingInput
             id="emailInput"
+            icon={<Mail size={18} />}
             type="email"
             label="Електронна пошта"
             autoComplete="email"

@@ -1,3 +1,4 @@
+import { Mail } from "lucide-react";
 import { FloatingInput } from "@shared/ui/floating-input";
 import { useEffect, useRef, useState } from "react";
 import { useCompleteRegistrationStore } from "@features/auth/complete-registration/model/useCompleteRegistrationStore.js";
@@ -157,6 +158,7 @@ export function CompleteRegistrationForm({ login, onSuccess, onBack }) {
             <div>
               <FloatingInput
                 id="completeEmailInput"
+                icon={<Mail size={18} />}
                 type="email"
                 label="Email"
                 value={email}

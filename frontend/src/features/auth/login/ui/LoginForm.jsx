@@ -62,7 +62,7 @@ export function LoginForm({ onSuccess, onRegistrationRequired, onForgot }) {
                 id="loginInput"
                 type="text"
                 label="Нікнейм"
-                icon={<User size={20} />}
+                icon={<User size={18} />}
                 autoComplete="username"
                 value={login}
                 onChange={(e) => setLogin(e.target.value)}
@@ -76,7 +76,7 @@ export function LoginForm({ onSuccess, onRegistrationRequired, onForgot }) {
                 id="passwordInput"
                 type={showPassword ? "text" : "password"}
                 label="Пароль"
-                icon={<Lock size={20} />}
+                icon={<Lock size={18} />}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
