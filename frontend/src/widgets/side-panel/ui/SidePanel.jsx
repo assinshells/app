@@ -9,7 +9,7 @@ import { UserProfileView } from "./UserProfileView.jsx";
 /**
  * SidePanel — права панель з профілем іншого користувача (режим
  * "userProfile" у useSidePanelStore). Кімнати й
- * користувачі — у правому сайдбарі (@widgets/right-sidebar), особисті,
+ * користувачі — у лівому сайдбарі (@widgets/chat-sidebar), особисті,
  * галерея й налаштування — модалки з іконок шапки. На десктопі це колонка
  * поруч із чатом, на телефоні — на весь екран.
  *

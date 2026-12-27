@@ -5,8 +5,8 @@ import { AppScrollbar } from "@shared/ui/scrollbar";
 
 /**
  * DialogsList — список особистих діалогів (з лічильниками непрочитаних)
- * у лівій колонці модалки (PrivateMessagesModal). Клік відкриває
- * листування праворуч (на телефоні — замість списку), див.
+ * у сайдбарі. Клік відкриває
+ * листування на місці загального чату, див.
  * useDmStore.panelLogin. Активний діалог підсвічено.
  */
 export function DialogsList({ onOpen }) {

@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { chatSocket } from "@shared/api/socket.js";
+import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
+import { useSidePanelStore } from "@shared/lib/sidePanelStore.js";
 
 // Ті самі рядки, що й у backend/src/constants/chat.constants.js —
 // фронтенд і бекенд різні застосунки, спільного файлу констант немає
@@ -56,23 +58,16 @@ function emitWithAck(event, payload) {
  *   активний діалог першим (джерело списку в табі "Приватні
  *   повідомлення", див. ChatLeftSidebar).
  *
- * modalOpen — чи відкрита модалка особистих повідомлень
- *   (@widgets/private-chat/ui/PrivateMessagesModal). Тригер — іконка
- *   в шапці (DmHeaderButton) або пункт \"Написати особисте
- *   повідомлення\" біля ніка / тост нового повідомлення.
  *
- * panelLogin — діалог, відкритий у правій частині модалки (null —
- *   жоден: на десктопі показується заглушка, на телефоні — лише
- *   список діалогів). Тому мобільне \"список -> чат -> назад\" не
- *   потребує окремого стану: вибір діалогу ставить panelLogin,
- *   кнопка \"Назад\" (closeConversation) скидає його.
+ * panelLogin — діалог, відкритий на місці загального чату (null —
+ *   жоден, видно загальний чат). Кнопка "Назад" (closeConversation)
+ *   скидає його.
  */
 export const useDmStore = create((set, get) => ({
   currentUser: null,
   conversations: {},
   order: [],
   panelLogin: null,
-  modalOpen: false,
   listLoading: false,
   listLoaded: false,
   sendError: null,
@@ -111,29 +106,11 @@ export const useDmStore = create((set, get) => ({
       conversations: {},
       order: [],
       panelLogin: null,
-      modalOpen: false,
       listLoading: false,
       listLoaded: false,
       sendError: null,
     }),
 
-  /**
-   * openModal — відкриває модалку зі списком діалогів (іконка в шапці).
-   * Обраний раніше діалог не зберігається: на телефоні завжди
-   * починаємо зі списку.
-   */
-  openModal: () => set({ modalOpen: true, panelLogin: null, sendError: null }),
-
-  /**
-   * closeModal — закриває модалку і скидає відкритий діалог, щоб нові
-   * повідомлення в ньому знову рахувалися непрочитаними.
-   */
-  closeModal: () => set({ modalOpen: false, panelLogin: null, sendError: null }),
-
-  /**
-   * markAsRead — обнуляє лічильник непрочитаних конкретного діалогу.
-   * Викликається при його реальному відкритті (openConversation).
-   */
   markAsRead: (login) => {
     const { conversations } = get();
     const convo = conversations[login];
@@ -179,10 +156,13 @@ export const useDmStore = create((set, get) => ({
       },
       order: order.includes(login) ? order : [login, ...order],
       panelLogin: login,
-      modalOpen: true,
       sendError: null,
     });
     get().markAsRead(login);
+
+    // Будь-яка точка входу (список, тост, профіль) веде на вкладку приватних.
+    useSidebarStore.setState({ tab: SIDEBAR_TABS.PRIVATE, mobileOpen: false });
+    useSidePanelStore.getState().close();
 
     if (existing?.loaded) return;
 
@@ -351,7 +331,7 @@ export const useDmStore = create((set, get) => ({
   // Викликається з module-level підписки на dm:new нижче — не
   // експортується окремо, назовні використовується лише сам факт підписки.
   _handleIncoming: (message) => {
-    const { currentUser, conversations, order, panelLogin, modalOpen } = get();
+    const { currentUser, conversations, order, panelLogin } = get();
     if (!currentUser) return;
 
     const isOwn = message.sender === currentUser;
@@ -364,7 +344,7 @@ export const useDmStore = create((set, get) => ({
 
     // Не рахуємо непрочитаним: своє ж повідомлення (луна) і повідомлення
     // в діалог, відкритий прямо зараз у модалці.
-    const isBeingViewed = modalOpen && panelLogin === otherLogin;
+    const isBeingViewed = panelLogin === otherLogin;
     const unreadCount =
       isOwn || isBeingViewed ? existing?.unreadCount ?? 0 : (existing?.unreadCount ?? 0) + 1;
 

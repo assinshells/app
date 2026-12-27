@@ -3,7 +3,7 @@
 
    Структура (ChatLayout.jsx):
      .layout-wrapper.app-layout
-       .right-sidebar-wrap       — кімнати/користувачі (_right-sidebar.css)
+       .app-rail + .app-sidebar  — рейка і сайдбар (_app-rail.css, _chat-sidebar.css)
        .user-chat > .chat-main   — шапка, стрічка, композер (або особистий діалог)
        .app-panel                — профіль іншого користувача
                                     (рендериться лише коли відкрита)
