@@ -21,9 +21,7 @@
    темна — нічний провулок справа, форма ліворуч.
    ========================================================= */
 
-/* палітра спільна з рейкою чату (_app-rail.css) */
-.auth-root,
-.app-rail {
+.auth-root {
   --auth-page-bg: #efebfb;
   /* непрозорий: потрібен для autofill і селектів */
   --auth-card-bg: #ffffff;
@@ -40,9 +38,7 @@
   --auth-link-hover: #44199f;
   --auth-accent: #4d7c0f;
   --auth-danger: #c02636;
-}
 
-.auth-root {
   /* картка форми й ілюстрація */
   --auth-panel-bg: rgba(255, 255, 255, 0.9);
   --auth-panel-border: rgba(109, 60, 245, 0.2);
@@ -71,8 +67,7 @@
   --ui-danger-text-emphasis: var(--auth-danger);
 }
 
-[data-theme="dark"] .auth-root,
-[data-theme="dark"] .app-rail {
+[data-theme="dark"] .auth-root {
   --auth-page-bg: #1c1a2d;
   --auth-card-bg: #171524;
   --auth-field-bg: #201e2f;

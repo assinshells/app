@@ -185,6 +185,7 @@
 
 /* Іконки з бейджем (особисті повідомлення, фотогалерея): relative —
    для позиціонування .chat-header-badge. */
+.chat-header-dm,
 .chat-header-gallery {
   position: relative;
 
@@ -203,4 +204,10 @@
   font-size: 0.65rem;
   line-height: 1;
   color: #fff;
+}
+
+/* Кнопка виходу (Power) — при наведенні підсвічується як небезпечна дія. */
+.chat-header-btn.chat-header-btn-logout:hover,
+.chat-header-btn.chat-header-btn-logout:focus-visible {
+  color: var(--ui-danger);
 }

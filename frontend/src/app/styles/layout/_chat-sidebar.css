@@ -1,0 +1,134 @@
+/* =========================================================
+   CHAT SIDEBAR — колонка одразу після рейки. Палітра --auth-*.
+   Телефон: висувається з-під рейки поверх чату.
+   ========================================================= */
+
+.app-sidebar {
+  flex: 0 0 300px;
+  width: 300px;
+  height: 100%;
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--auth-card-bg);
+  color: var(--auth-text);
+  border-right: 1px solid var(--auth-border);
+
+  --ui-body-bg: var(--auth-card-bg);
+  --ui-body-color: var(--auth-text);
+  --ui-secondary-color: var(--auth-muted);
+  --ui-secondary-bg: var(--auth-field-bg);
+  --ui-border-color: var(--auth-border);
+  --ui-border-radius: 0.625rem;
+  --ui-primary: var(--auth-link);
+  --ui-primary-rgb: var(--auth-primary-rgb);
+}
+
+.app-sidebar-title {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-height: 69px;
+  margin: 0;
+  padding: 0 1rem;
+
+  display: flex;
+  align-items: center;
+
+  border-bottom: 1px solid var(--auth-border);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.app-sidebar .private-modal-list,
+.app-sidebar .private-modal-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.app-sidebar-backdrop {
+  display: none;
+}
+
+.user-chat {
+  position: relative;
+}
+
+.private-view {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--ui-body-bg);
+}
+
+.private-view .private-chat {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Вузький десктоп: профіль лягає поверх чату, а не стискає його. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .app-layout {
+    position: relative;
+  }
+
+  .app-layout > .app-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 20;
+    box-shadow: var(--ui-box-shadow-lg);
+  }
+}
+
+@media (max-width: 991.98px) {
+  .app-rail {
+    position: relative;
+    z-index: 1011;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 75px;
+    z-index: 1010;
+
+    width: min(300px, calc(100vw - 75px));
+    height: auto;
+
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+
+  .app-sidebar.is-open {
+    visibility: visible;
+    transform: translateX(0);
+    transition: transform 0.2s ease;
+    box-shadow: var(--ui-box-shadow-lg);
+  }
+
+  .app-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0 0 0 75px;
+    z-index: 1009;
+    background: rgba(0, 0, 0, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar,
+  .app-sidebar.is-open {
+    transition: none;
+  }
+}

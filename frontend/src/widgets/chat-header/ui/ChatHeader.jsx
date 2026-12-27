@@ -5,9 +5,10 @@ import { APP_NAME } from "@shared/constants/auth.constants.js";
  * ChatHeader — шапка чату: крапка статусу з'єднання (.chat-status-dot:
  * зелена — онлайн, жовта пульсуюча — підключення) і назва кімнати або
  * ім'я співрозмовника (titleStyle — його колір). Праворуч — іконки
- * (HeaderActions): фотогалерея і налаштування. На телефоні додатково — іконка правого сайдбара.
+ * (HeaderActions): особисті повідомлення, фотогалерея, налаштування і
+ * вихід (остання). На телефоні додатково — іконка правого сайдбара.
  */
-export function ChatHeader({ title, titleStyle, online }) {
+export function ChatHeader({ title, titleStyle, online, logoutModalId }) {
   return (
     <header className="chat-header">
       <div className="chat-header-inner">
@@ -28,7 +29,7 @@ export function ChatHeader({ title, titleStyle, online }) {
           </div>
         </div>
 
-        <HeaderActions />
+        <HeaderActions logoutModalId={logoutModalId} />
       </div>
     </header>
   );

@@ -1,19 +1,18 @@
-import { LogOut, MessageCircle, MessagesSquare } from "lucide-react";
+import { LogOut, MessageCircle, MessagesSquare, Users } from "lucide-react";
 
 import { useDmStore } from "@features/dm";
 import brandImage from "@shared/assets/logo/dump-icon.png";
 import { APP_NAME } from "@shared/constants/auth.constants.js";
-import { useRightSidebarStore } from "@shared/lib/rightSidebarStore.js";
-import { useSidePanelStore } from "@shared/lib/sidePanelStore.js";
+import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
 
 /**
  * AppRail — вертикальна рейка ліворуч: логотип угорі, по центру перемикач
- * "загальний чат / приватний чат", унизу вихід.
+ * вкладок сайдбара, унизу вихід.
  */
 export function AppRail({ logoutModalId }) {
-  const privateOpen = useDmStore((state) => state.modalOpen);
-  const openPrivate = useDmStore((state) => state.openModal);
-  const closePrivate = useDmStore((state) => state.closeModal);
+  const tab = useSidebarStore((state) => state.tab);
+  const selectTab = useSidebarStore((state) => state.selectTab);
+  const closeConversation = useDmStore((state) => state.closeConversation);
   const unread = useDmStore((state) =>
     Object.values(state.conversations).reduce(
       (sum, convo) => sum + (convo.unreadCount || 0),
@@ -21,44 +20,40 @@ export function AppRail({ logoutModalId }) {
     ),
   );
 
-  // Загальний чат: закриваємо все, що лежить поверх нього.
-  const showGeneral = () => {
-    closePrivate();
-    useSidePanelStore.getState().close();
-    useRightSidebarStore.getState().closeMobile();
+  // Вкладки "Загальний чат" і "Користувачі" повертають у загальний чат.
+  const select = (id) => {
+    if (id !== SIDEBAR_TABS.PRIVATE) closeConversation();
+    selectTab(id);
   };
+
+  const unreadText = unread > 0 ? `, непрочитаних: ${unread}` : "";
+  const items = [
+    { id: SIDEBAR_TABS.ROOMS, label: "Загальний чат", Icon: MessagesSquare },
+    { id: SIDEBAR_TABS.USERS, label: "Користувачі", Icon: Users },
+    { id: SIDEBAR_TABS.PRIVATE, label: "Приватні повідомлення", Icon: MessageCircle },
+  ];
 
   return (
     <aside className="app-rail">
       <img src={brandImage} alt={APP_NAME} className="app-rail-logo" />
 
-      <nav className="app-rail-nav" aria-label="Чати">
-        <button
-          type="button"
-          className={`app-rail-btn${privateOpen ? "" : " is-active"}`}
-          title="Загальний чат"
-          aria-label="Загальний чат"
-          aria-current={privateOpen ? undefined : "page"}
-          onClick={showGeneral}
-        >
-          <MessagesSquare size={22} />
-        </button>
-
-        <button
-          type="button"
-          className={`app-rail-btn${privateOpen ? " is-active" : ""}`}
-          title="Приватний чат"
-          aria-label={
-            unread > 0 ? `Приватний чат, непрочитаних: ${unread}` : "Приватний чат"
-          }
-          aria-haspopup="dialog"
-          onClick={openPrivate}
-        >
-          <MessageCircle size={22} />
-          {unread > 0 && (
-            <span className="app-rail-badge">{unread > 99 ? "99+" : unread}</span>
-          )}
-        </button>
+      <nav className="app-rail-nav" aria-label="Розділи чату">
+        {items.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className={`app-rail-btn${tab === id ? " is-active" : ""}`}
+            title={label}
+            aria-label={id === SIDEBAR_TABS.PRIVATE ? label + unreadText : label}
+            aria-pressed={tab === id}
+            onClick={() => select(id)}
+          >
+            <Icon size={22} />
+            {id === SIDEBAR_TABS.PRIVATE && unread > 0 && (
+              <span className="app-rail-badge">{unread > 99 ? "99+" : unread}</span>
+            )}
+          </button>
+        ))}
       </nav>
 
       <button

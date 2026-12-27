@@ -1,16 +1,20 @@
-import { Images, Settings, Users } from "lucide-react";
+import { Images, LogOut, Settings, Users } from "lucide-react";
 
+import { DmHeaderButton } from "@features/dm";
 import { useAppModalStore } from "@shared/lib/appModalStore.js";
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
 import { useGalleryReviewStore } from "@shared/lib/galleryReviewStore.js";
 import { useRightSidebarStore } from "@shared/lib/rightSidebarStore.js";
 
 /**
- * HeaderActions — іконки модалок у шапці: фотогалерея (з бейджем "чекає
- * перевірки") і налаштування. На телефоні першою додається іконка, що
- * висуває правий сайдбар. Приватний чат і вихід — у лівій рейці (AppRail).
+ * HeaderActions — іконки модалок у шапці: особисті повідомлення,
+ * фотогалерея (з бейджем "чекає перевірки" для тих, хто перевіряє),
+ * налаштування і — останньою — вихід (відкриває модалку підтвердження
+ * logoutModalId). На телефоні першою додається іконка, що висуває
+ * правий сайдбар з кімнатами й користувачами (на десктопі він завжди
+ * видно, тож іконка схована).
  */
-export function HeaderActions({ className = "" }) {
+export function HeaderActions({ className = "", logoutModalId }) {
   const sidebarOpen = useRightSidebarStore((state) => state.mobileOpen);
   const toggleSidebar = useRightSidebarStore((state) => state.toggleMobile);
 
@@ -35,6 +39,8 @@ export function HeaderActions({ className = "" }) {
       >
         <Users size={20} />
       </button>
+
+      <DmHeaderButton />
 
       <button
         type="button"
@@ -62,6 +68,20 @@ export function HeaderActions({ className = "" }) {
       >
         <Settings size={20} />
       </button>
+
+      {logoutModalId && (
+        <button
+          type="button"
+          className="chat-header-btn chat-header-btn-logout"
+          title="Вийти"
+          aria-label="Вийти"
+          aria-haspopup="dialog"
+          data-toggle="modal"
+          data-target={`#${logoutModalId}`}
+        >
+          <LogOut size={20} />
+        </button>
+      )}
     </div>
   );
 }
