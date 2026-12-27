@@ -37,7 +37,7 @@
 }
 
 .message-other .message-content {
-  max-width: 80%;
+  max-width: 100%;
 
   padding: 0;
 
@@ -46,7 +46,7 @@
 
 /* =========================================================
     MESSAGE META (time   nickname)   TEXT
-    вид строки: "20:10:05 nickname message text"
+    вид строки: "20:10:05 [nickname] recipient> message text"
     ========================================================= */
 
 .message-time {
@@ -137,7 +137,7 @@
 }
 
 .message-system .message-content {
-  max-width: 80%;
+  max-width: 100%;
 
   padding: 0;
 
@@ -240,4 +240,87 @@
 
 .message-bot .message-author {
   color: var(--ui-primary);
+}
+
+/* =========================================================
+   ПОСИЛАННЯ НА ЧАС і підсвічування знайденого повідомлення
+   ========================================================= */
+
+.message-ref-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-primary);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+
+  cursor: pointer;
+}
+
+.message-ref-btn:hover {
+  text-decoration-style: solid;
+}
+
+.message.is-highlighted {
+  animation: message-highlight 2.5s ease-out;
+}
+
+@keyframes message-highlight {
+  0%,
+  60% {
+    background-color: rgba(var(--ui-primary-rgb), 0.16);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* =========================================================
+   ПАУЗА АВТОПРОКРУТКИ
+   ========================================================= */
+
+.chat-conversation-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-scroll-paused {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+
+  width: 36px;
+  height: 36px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 0;
+  border-radius: 50%;
+  background: var(--ui-primary);
+  color: var(--ui-white);
+
+  cursor: pointer;
+  animation: paused-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes paused-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-scroll-paused {
+    animation: none;
+  }
 }

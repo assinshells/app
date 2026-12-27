@@ -272,10 +272,11 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
     closeSidebar();
   };
 
-  const handleTimeClick = (time) => {
+  // target — {id, time}: конкретне повідомлення, а не лише його час.
+  const handleTimeClick = (target) => {
     setTargetTimes((prev) => {
-      if (prev.includes(time) || prev.length >= MAX_TARGETS) return prev;
-      return [...prev, time];
+      if (prev.some((t) => t.id === target.id) || prev.length >= MAX_TARGETS) return prev;
+      return [...prev, target];
     });
   };
 
@@ -283,8 +284,8 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
     setTargetNicknames((prev) => prev.filter((n) => n !== nickname));
   };
 
-  const handleRemoveTime = (time) => {
-    setTargetTimes((prev) => prev.filter((t) => t !== time));
+  const handleRemoveTime = (id) => {
+    setTargetTimes((prev) => prev.filter((t) => t.id !== id));
   };
 
   const handleClearTargets = () => {
@@ -373,7 +374,7 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
             onTimeClick={handleTimeClick}
             onRoomClick={handleSelectRoom}
             selectedNicknames={targetNicknames}
-            selectedTimes={targetTimes}
+            selectedTimeIds={targetTimes.map((t) => t.id)}
             roomUsers={visibleRoomUsers}
           />
           <ChatComposer

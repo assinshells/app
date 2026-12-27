@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+
+import { Pause } from "lucide-react";
 
 import { formatMessageTime } from "@shared/lib/message.js";
 import { getEffectiveColorHex } from "@shared/constants/color.constants.js";
@@ -7,6 +9,60 @@ import { getSystemVerb, hasRoomLink } from "@shared/lib/systemMessage.js";
 import { ROOMS_BY_ID } from "@features/chat/constants/rooms.constants.js";
 import { AppScrollbar } from "@shared/ui/scrollbar";
 import { ChatImageButton } from "@shared/ui/image-viewer";
+
+const TIME_PREFIX = /^\[(\d{2}:\d{2}:\d{2}(?:, \d{2}:\d{2}:\d{2})*)\](?:\s+|$)/;
+const MENTION_PREFIX = /^@(\S+)(?:\s+|$)/;
+
+/**
+ * parseMessageText — розбирає префікс, який додає ChatComposer:
+ * "@нік1 @нік2 [12:00:00, 12:00:05] текст".
+ */
+function parseMessageText(text = "") {
+  const recipients = [];
+  let body = text;
+  let match;
+
+  while ((match = body.match(MENTION_PREFIX))) {
+    recipients.push(match[1]);
+    body = body.slice(match[0].length);
+  }
+
+  const timeMatch = body.match(TIME_PREFIX);
+  const times = timeMatch ? timeMatch[1].split(", ") : [];
+  if (timeMatch) body = body.slice(timeMatch[0].length);
+
+  return { recipients, times, body };
+}
+
+/**
+ * findByTime — лише для старих повідомлень без refs (час записаний у
+ * тексті): одне найближче попереднє з таким часом, спершу від адресатів.
+ */
+function findByTime(messages, beforeIndex, time, recipients) {
+  const earlier = messages
+    .slice(0, beforeIndex)
+    .filter((m) => m.type !== "system" && formatMessageTime(m.timestamp) === time);
+
+  return earlier.findLast((m) => recipients.includes(m.author)) ?? earlier.at(-1);
+}
+
+function getTimeRefs(messages, index, message, legacyTimes, recipients) {
+  if (message.refs?.length) {
+    // Час форматується в часовому поясі того, хто читає.
+    return message.refs.map((ref) => ({
+      time: formatMessageTime(ref.timestamp),
+      targetId: messages.some((m) => m.id === ref.id) ? ref.id : null,
+    }));
+  }
+
+  return legacyTimes.map((time) => ({
+    time,
+    targetId: findByTime(messages, index, time, recipients)?.id ?? null,
+  }));
+}
+
+// Ближче до низу, ніж цей поріг (px), — вважаємо, що читач унизу.
+const BOTTOM_THRESHOLD = 40;
 
 /**
  * renderMessageText — рендерить текст повідомлення, підсвічуючи згадки
@@ -137,10 +193,68 @@ export function ChatConversation({
   onTimeClick,
   onRoomClick,
   selectedNicknames = [],
-  selectedTimes = [],
+  selectedTimeIds = [],
   roomUsers = [],
 }) {
   const endRef = useRef(null);
+  const listRef = useRef(null);
+
+  // Пауза автопрокрутки: читач дивиться старі повідомлення.
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const rootRef = useRef(null);
+  const lastSeenRef = useRef({ firstId: null, lastId: null });
+
+  const updatePaused = useCallback((value) => {
+    pausedRef.current = value;
+    setPaused(value);
+  }, []);
+
+  const getScroller = () => rootRef.current?.closest(".simplebar-content-wrapper");
+
+  useEffect(() => {
+    const scroller = getScroller();
+    if (!scroller) return undefined;
+
+    let previousTop = scroller.scrollTop;
+    const handleScroll = () => {
+      const top = scroller.scrollTop;
+      const atBottom = scroller.scrollHeight - top - scroller.clientHeight <= BOTTOM_THRESHOLD;
+
+      // Знімаємо паузу лише коли читач сам рухається донизу.
+      if (!atBottom) updatePaused(true);
+      else if (top > previousTop) updatePaused(false);
+      previousTop = top;
+    };
+
+    scroller.addEventListener("scroll", handleScroll, { passive: true });
+    return () => scroller.removeEventListener("scroll", handleScroll);
+  }, [updatePaused]);
+
+  const resume = () => {
+    updatePaused(false);
+    endRef.current?.scrollIntoView({ block: "end" });
+  };
+
+  // Прокрутка до повідомлення і коротке підсвічування.
+  const showMessage = (id) => {
+    const scroller = getScroller();
+    const el = listRef.current?.querySelector(`[data-message-id="${id}"]`);
+    if (!scroller || !el) return;
+
+    // Перезапуск анімації при повторному кліку.
+    el.classList.remove("is-highlighted");
+    void el.offsetWidth;
+    el.classList.add("is-highlighted");
+
+    const offset = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    const maxTop = scroller.scrollHeight - scroller.clientHeight;
+    const centered = scroller.scrollTop + offset - (scroller.clientHeight - el.offsetHeight) / 2;
+    const top = Math.max(0, Math.min(maxTop, centered));
+
+    if (maxTop - top > BOTTOM_THRESHOLD) updatePaused(true);
+    scroller.scrollTo({ top, behavior: "smooth" });
+  };
 
   // Тема — щоб colors.color (нік/текст, обраний автором на реєстрації)
   // рендерився правильним відтінком (hex/hexDark, див.
@@ -154,23 +268,33 @@ export function ChatConversation({
   // а не будь-який текст, що випадково починається з "@".
   const knownLogins = new Set(roomUsers.map((user) => user.login));
 
-  // Автопрокрутка до останнього повідомлення при додаванні нового.
+  // Автопрокрутка до нового повідомлення, якщо немає паузи. Власне
+  // повідомлення та зміна кімнати паузу знімають.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length]);
+    const first = messages[0];
+    const last = messages.at(-1);
+    const seen = lastSeenRef.current;
+    const roomChanged = seen.firstId !== (first?.id ?? null);
+    const ownNew = last?.author === currentUser && last?.id !== seen.lastId;
+    lastSeenRef.current = { firstId: first?.id ?? null, lastId: last?.id ?? null };
+
+    if (roomChanged || ownNew) updatePaused(false);
+    if (!pausedRef.current) endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages, currentUser, updatePaused]);
 
   return (
+    <div className="chat-conversation-wrap">
     <AppScrollbar className="chat-conversation">
-      <div className="chat-messages">
+      <div className="chat-messages" ref={rootRef}>
 
         {messages.length === 0 ? (
           <div className="chat-empty-state">
             <p>Повідомлень ще немає. Напишіть перше!</p>
           </div>
         ) : (
-          <div className="message-list">
+          <div className="message-list" ref={listRef}>
 
-            {messages.map((message) => {
+            {messages.map((message, index) => {
               if (message.type === "system") {
                 return (
                   <SystemMessageRow
@@ -188,7 +312,7 @@ export function ChatConversation({
               const timeLabel = formatMessageTime(message.timestamp);
 
               const isNicknameSelected = selectedNicknames.includes(message.author);
-              const isTimeSelected = selectedTimes.includes(timeLabel);
+              const isTimeSelected = selectedTimeIds.includes(message.id);
 
               // Колір тексту повідомлення — той, що автор обрав на
               // реєстрації, у відтінку під поточну тему глядача
@@ -201,9 +325,19 @@ export function ChatConversation({
               // крім власного (він завжди червоний, .nickname-own).
               const messageColorHex = getEffectiveColorHex(message.color, isDarkTheme);
 
+              const parsed = parseMessageText(message.text);
+              const { recipients } = parsed;
+              // У нових повідомленнях посилання лежать у refs, тож текст
+              // у дужках, набраний вручну, не чіпаємо.
+              const body = message.refs?.length
+                ? message.text.replace(/^(?:@\S+(?:\s+|$))+/, "")
+                : parsed.body;
+              const timeRefs = getTimeRefs(messages, index, message, parsed.times, recipients);
+
               return (
                 <div
                   key={message.id}
+                  data-message-id={message.id}
                   className={`message ${isOwn ? "message-user" : "message-other"}${
                     message.isBot ? " message-bot" : ""
                   }`}
@@ -219,19 +353,20 @@ export function ChatConversation({
                         isTimeSelected ? "is-selected" : ""
                       }`}
                       title="Додати час у форму повідомлення"
-                      onClick={() => onTimeClick?.(timeLabel)}
+                      onClick={() => onTimeClick?.({ id: message.id, time: timeLabel })}
                     >
                       {timeLabel}
                     </button>{" "}
 
                     {/* Нік — клікабельний, крім власного: додає
                         адресата у форму відправлення (до 3 шт). */}
-                    {isOwn ? (
-                      <span className="message-author nickname-own">
-                        {message.author}
-                      </span>
-                    ) : (
-                      <>
+                    <span className="message-nick">
+                      [
+                      {isOwn ? (
+                        <span className="message-author nickname-own">
+                          {message.author}
+                        </span>
+                      ) : (
                         <button
                           type="button"
                           className={`message-author message-author-btn ${
@@ -242,8 +377,62 @@ export function ChatConversation({
                         >
                           {message.author}
                         </button>
+                      )}
+                      ]
+                    </span>{" "}
+
+                    {/* Адресати: "нік1, нік2>" */}
+                    {recipients.length > 0 && (
+                      <>
+                        <span className="message-recipients">
+                          {recipients.map((nick, i) => (
+                            <Fragment key={`${nick}-${i}`}>
+                              {i > 0 && ", "}
+                              {nick === currentUser ? (
+                                <span className="message-author nickname-own">{nick}</span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="message-author message-author-btn"
+                                  title="Додати користувача у форму повідомлення"
+                                  onClick={() => onNicknameClick?.(nick)}
+                                >
+                                  {nick}
+                                </button>
+                              )}
+                            </Fragment>
+                          ))}
+                          &gt;
+                        </span>{" "}
                       </>
-                    )}{" "}
+                    )}
+
+                    {/* Посилання на час: клік показує те повідомлення. */}
+                    {timeRefs.length > 0 && (
+                      <>
+                        <span className="message-refs">
+                          [
+                          {timeRefs.map(({ time, targetId }, i) => (
+                            <Fragment key={`${time}-${i}`}>
+                              {i > 0 && ", "}
+                              {targetId ? (
+                                <button
+                                  type="button"
+                                  className="message-ref-btn"
+                                  title="Показати повідомлення"
+                                  onClick={() => showMessage(targetId)}
+                                >
+                                  {time}
+                                </button>
+                              ) : (
+                                <span title="Повідомлення немає у стрічці">{time}</span>
+                              )}
+                            </Fragment>
+                          ))}
+                          ]
+                        </span>{" "}
+                      </>
+                    )}
 
                     <span
                       className="message-text"
@@ -255,7 +444,7 @@ export function ChatConversation({
                       }}
                     >
                       {renderMessageText(
-                        message.text,
+                        body,
                         currentUser,
                         knownLogins,
                         messageColorHex,
@@ -266,7 +455,7 @@ export function ChatConversation({
                         (на весь екран поверх вікон) завантажуємо за кліком. */}
                     {message.image && (
                       <>
-                        {message.text ? " " : null}
+                        {body ? " " : null}
                         <ChatImageButton imageId={message.image.id} />
                       </>
                     )}
@@ -283,5 +472,18 @@ export function ChatConversation({
 
       </div>
     </AppScrollbar>
+
+    {paused && (
+      <button
+        type="button"
+        className="chat-scroll-paused"
+        title="Прокрутку призупинено. Натисніть, щоб перейти до нових"
+        aria-label="Прокрутку призупинено. Перейти до нових повідомлень"
+        onClick={resume}
+      >
+        <Pause size={18} />
+      </button>
+    )}
+    </div>
   );
 }

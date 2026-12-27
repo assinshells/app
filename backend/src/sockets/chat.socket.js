@@ -300,6 +300,7 @@ export function registerChatSocket(io, socket) {
         authorItalic: socket.data.italic,
         text,
         image,
+        refs: payload?.refs,
         room,
       });
 

@@ -8,6 +8,7 @@ import { QUIZ_BOT_LOGIN } from "../constants/quiz.constants.js";
  * @property {string} text
  * @property {number} timestamp - unix ms, сумісно з formatMessageTime на фронтенді
  * @property {string} room
+ * @property {{id: string, timestamp: number}[]} refs - повідомлення, на які посилається це
  * @property {{id: string}|null} image - вкладення (саме зображення завантажується
  *   окремо за GET /api/images/:id, у повідомленні лише його id)
  * @property {boolean} isBot - повідомлення бота вікторини (фронтенд виділяє його стилем)
@@ -23,6 +24,7 @@ export const toMessageDto = (row) => ({
   text: row.text,
   timestamp: new Date(row.created_at).getTime(),
   room: row.room,
+  refs: (row.refs ?? []).map((ref) => ({ id: String(ref.id), timestamp: Number(ref.timestamp) })),
   image: row.image_id ? { id: String(row.image_id) } : null,
   color: row.author_color ?? row.color ?? DEFAULT_COLOR,
   bold: Boolean(row.author_bold ?? row.bold),

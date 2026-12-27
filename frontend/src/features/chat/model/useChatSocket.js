@@ -448,7 +448,7 @@ export function useChatSocket({ enabled, initialRoom }) {
    * message:send, тож повідомлення і файл зберігаються атомарно, а ack
    * приходить один — так само, як для звичайного тексту.
    */
-  const sendMessage = useCallback((text, image) => {
+  const sendMessage = useCallback((text, image, refs = []) => {
     return new Promise((resolve, reject) => {
       if (!chatSocket.connected) {
         reject(new Error("Немає з'єднання з сервером"));
@@ -477,7 +477,7 @@ export function useChatSocket({ enabled, initialRoom }) {
 
       const send = (imageBuffer) => chatSocket.emit(
         MESSAGE_SEND,
-        { text, room: activeRoomRef.current, ...(imageBuffer ? { image: imageBuffer } : {}) },
+        { text, refs, room: activeRoomRef.current, ...(imageBuffer ? { image: imageBuffer } : {}) },
         (result) => {
           if (result?.success) {
             resolve();

@@ -101,7 +101,7 @@ export function ChatComposer({
 
   /**
    * buildOutgoingText — збирає фінальний текст повідомлення з обраних
-   * ніків (@nick) і міток часу ([HH:MM:SS]) плюс власне тексту.
+   * ніків (@nick) і власне тексту.
    * Викликається лише коли є непорожній текст — порожні нік/час самі
    * по собі ніколи не формують і не відправляють повідомлення.
    */
@@ -109,11 +109,9 @@ export function ChatComposer({
     const mentionsPrefix = targetNicknames.length
       ? `${targetNicknames.map((nick) => `@${nick}`).join(" ")} `
       : "";
-    const timePrefix = targetTimes.length
-      ? `[${targetTimes.join(", ")}] `
-      : "";
 
-    return `${mentionsPrefix}${timePrefix}${text}`.trim();
+    // Посилання на час їдуть окремо (refs), а не текстом.
+    return `${mentionsPrefix}${text}`.trim();
   };
 
   const handleFileChange = async (e) => {
@@ -158,7 +156,11 @@ export function ChatComposer({
     setSendError(null);
     onClearTargets?.();
 
-    const result = onSend?.(outgoingText, imageSnapshot?.blob);
+    const result = onSend?.(
+      outgoingText,
+      imageSnapshot?.blob,
+      targetTimes.map((t) => t.id),
+    );
 
     // onSend може бути асинхронним (реальне відправлення через сокет) —
     // якщо сервер відхилив повідомлення або зв'язок обірвався, повертаємо
@@ -258,14 +260,14 @@ export function ChatComposer({
               </span>
             ))}
 
-            {targetTimes.map((time) => (
-              <span key={`time-${time}`} className="composer-chip composer-chip-time">
+            {targetTimes.map(({ id, time }) => (
+              <span key={`time-${id}`} className="composer-chip composer-chip-time">
                 {time}
                 <button
                   type="button"
                   className="composer-chip-remove"
                   title={`Прибрати ${time}`}
-                  onClick={() => onRemoveTime?.(time)}
+                  onClick={() => onRemoveTime?.(id)}
                 >
                   <X size={12} />
                 </button>

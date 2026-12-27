@@ -19,7 +19,7 @@
   }
 
   .chat-conversation {
-    padding: 1rem 0.35rem 1.5rem 0.85rem;
+    padding: 1rem 0 1.5rem;
   }
 
   .chat-messages {
@@ -30,12 +30,8 @@
     gap: 0;
   }
 
-  .message-user .message-content {
-    max-width: 85%;
-  }
-
   .chat-input-section {
-    padding: 0.5rem 0.75rem 0.75rem;
+    padding: 0.5rem 10px 0.75rem;
   }
 
   .chat-composer {
@@ -61,9 +57,5 @@
 @media (max-width: 400px) {
   .chat-brand-title {
     max-width: 140px;
-  }
-
-  .message-user .message-content {
-    max-width: 90%;
   }
 }

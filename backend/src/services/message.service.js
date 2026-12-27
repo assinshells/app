@@ -19,6 +19,12 @@ const normalizeText = (value) =>
     .replace(/[\r\n\u2028\u2029]+/g, " ")
     .trim();
 
+// Клієнту не довіряємо: лише унікальні числові ID, не більше MAX_REFS.
+const normalizeRefs = (value) =>
+  Array.isArray(value)
+    ? [...new Set(value.map(String).filter((id) => /^\d{1,18}$/.test(id)))].slice(0, CHAT_LIMITS.MAX_REFS)
+    : [];
+
 export const MessageService = {
   /**
    * sendMessage — валідує і зберігає повідомлення від authorId, повертає
@@ -27,7 +33,7 @@ export const MessageService = {
    * замінюється на DEFAULT_ROOM — кімнати фіксовані списком на бекенді,
    * клієнт не може завести довільну.
    */
-  async sendMessage({ authorId, authorLogin, authorColor, authorBold, authorItalic, text, image: rawImage, room = DEFAULT_ROOM }) {
+  async sendMessage({ authorId, authorLogin, authorColor, authorBold, authorItalic, text, image: rawImage, refs, room = DEFAULT_ROOM }) {
     // Мут перевіряється раніше за нормалізацію тексту: замученому
     // користувачу не потрібне пояснення про порожнє/довге повідомлення —
     // йому потрібен лише код MUTED із часом, що залишився.
@@ -64,6 +70,7 @@ export const MessageService = {
       text: normalized,
       room: safeRoom,
       image,
+      refIds: normalizeRefs(refs),
     });
 
     return toMessageDto({ ...created, author: authorLogin, color: authorColor, bold: authorBold, italic: authorItalic });
