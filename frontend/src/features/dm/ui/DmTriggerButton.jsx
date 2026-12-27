@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Ellipsis } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { useDmStore } from "@features/dm/model/useDmStore.js";
 import { useRolesStore } from "@features/roles/model/useRolesStore.js";
@@ -14,8 +14,8 @@ import { canModerateRoom } from "@shared/constants/moderationAction.constants.js
 import { useSidePanelStore } from "@shared/lib/sidePanelStore.js";
 
 /**
- * DmTriggerButton — кнопка "три горизонтальні крапки" у формі
- * повідомлення, поруч із емодзі (див. ChatComposer.jsx). Неактивна, поки
+ * DmTriggerButton — кнопка "плюс" у формі
+ * повідомлення, перед емодзі (див. ChatComposer.jsx). Неактивна, поки
  * у формі немає обраного ніка; коли є — меню діє на останній доданий
  * нік. Пункти меню:
  *  - "Профіль": відкриває праву панель із профілем користувача
@@ -155,10 +155,11 @@ export function DmTriggerButton({
         data-toggle="dropdown"
         aria-expanded="false"
         title={disabled ? "Оберіть нік, щоб побачити дії" : `Дії: ${login}`}
+        aria-label="Дії з обраним ніком"
         disabled={disabled}
         onClick={(e) => e.stopPropagation()}
       >
-        <Ellipsis size={18} />
+        <Plus size={18} />
       </button>
 
       <div className="dropdown-menu dm-trigger-menu">

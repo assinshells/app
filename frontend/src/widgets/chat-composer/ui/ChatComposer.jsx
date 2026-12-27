@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Smile, Paperclip, Send, X } from "lucide-react";
+import { Smile, Image as ImageIcon, Send, X } from "lucide-react";
 import { DmTriggerButton } from "@features/dm";
 import { normalizeMessageText } from "@shared/lib/message.js";
 import { IMAGE_ACCEPT, prepareImage, revokePreview } from "@shared/lib/image.js";
 import { describeSendError, describeCooldownHint } from "@shared/lib/moderationMessages.js";
 
 const MAX_MESSAGE_LENGTH = 300;
+// Коли лишається стільки символів, показуємо число.
+const COUNTER_THRESHOLD = 50;
 
 /**
  * ChatComposer — форма відправлення повідомлення.
@@ -67,6 +69,7 @@ export function ChatComposer({
 
   const hasTargets = targetNicknames.length > 0 || targetTimes.length > 0;
   const cooldownActive = cooldownMs > 0;
+  const nearLimit = MAX_MESSAGE_LENGTH - message.length <= COUNTER_THRESHOLD;
 
   // Щойно кулдаун, який спровокував останню помилку
   // (RATE_LIMITED/MUTED), минув — ця помилка вважається застарілою і
@@ -240,126 +243,102 @@ export function ChatComposer({
         )}
 
         {/* =========================================
-            ЦІЛІ (обрані ніки / час)
+            ПОЛЕ ВВОДУ: усередині однієї рамки — дії, емодзі, картинка,
+            текст, відправити;
+            заповнення ліміту — смужка по нижньому краю
             ========================================= */}
 
-        {hasTargets && (
-          <div className="composer-targets">
+        <div
+          className={`chat-composer-field ${disabled ? "is-disabled" : ""} ${nearLimit ? "is-near-limit" : ""}`}
+          style={{ "--composer-fill": message.length / MAX_MESSAGE_LENGTH }}
+        >
 
-            {targetNicknames.map((nick) => (
-              <span key={`nick-${nick}`} className="composer-chip composer-chip-nickname">
-                @{nick}
-                <button
-                  type="button"
-                  className="composer-chip-remove"
-                  title={`Прибрати ${nick}`}
-                  onClick={() => onRemoveNickname?.(nick)}
-                >
-                  <X size={12} />
-                </button>
-              </span>
-            ))}
+          {/* =========================================
+              ЦІЛІ (обрані ніки / час)
+              ========================================= */}
 
-            {targetTimes.map(({ id, time }) => (
-              <span key={`time-${id}`} className="composer-chip composer-chip-time">
-                {time}
-                <button
-                  type="button"
-                  className="composer-chip-remove"
-                  title={`Прибрати ${time}`}
-                  onClick={() => onRemoveTime?.(id)}
-                >
-                  <X size={12} />
-                </button>
-              </span>
-            ))}
+          {hasTargets && (
+            <div className="composer-targets">
 
-            <button
-              type="button"
-              className="composer-chip-clear"
-              onClick={() => onClearTargets?.()}
-            >
-              Очистити
-            </button>
+              {targetNicknames.map((nick) => (
+                <span key={`nick-${nick}`} className="composer-chip composer-chip-nickname">
+                  @{nick}
+                  <button
+                    type="button"
+                    className="composer-chip-remove"
+                    title={`Прибрати ${nick}`}
+                    onClick={() => onRemoveNickname?.(nick)}
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
 
-          </div>
-        )}
+              {targetTimes.map(({ id, time }) => (
+                <span key={`time-${id}`} className="composer-chip composer-chip-time">
+                  {time}
+                  <button
+                    type="button"
+                    className="composer-chip-remove"
+                    title={`Прибрати ${time}`}
+                    onClick={() => onRemoveTime?.(id)}
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
 
+              <button
+                type="button"
+                className="composer-chip-clear"
+                onClick={() => onClearTargets?.()}
+              >
+                Очистити
+              </button>
 
-        {/* =========================================
-            ПРИКРІПЛЕНЕ ЗОБРАЖЕННЯ (мініатюра)
-            ========================================= */}
-
-        {(image || preparing) && (
-          <div className="composer-attachment">
-            {preparing ? (
-              <span className="composer-attachment-status">Обробка зображення…</span>
-            ) : (
-              <div className="composer-attachment-thumb">
-                <img src={image.previewUrl} alt="Прикріплене зображення" />
-                <button
-                  type="button"
-                  className="composer-attachment-remove"
-                  title="Прибрати зображення"
-                  aria-label="Прибрати зображення"
-                  onClick={handleRemoveImage}
-                >
-                  <X size={12} />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* =========================================
-            ПОЛЕ ВВОДУ
-            ========================================= */}
-
-        <textarea
-          className="chat-input"
-          value={message}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          maxLength={MAX_MESSAGE_LENGTH}
-          rows={1}
-          disabled={disabled}
-          placeholder={
-            disabled
-              ? disabledReason || "Надсилання недоступне в цій кімнаті"
-              : targetNicknames.length
-              ? `Повідомлення для ${targetNicknames.map((n) => `@${n}`).join(", ")}...`
-              : `Повідомлення в «${roomName ?? "чат"}»…`
-          }
-        />
+            </div>
+          )}
 
 
-        {/* =========================================
-            НИЖНЯ ЧАСТИНА COMPOSER
-            ========================================= */}
+          {/* =========================================
+              ПРИКРІПЛЕНЕ ЗОБРАЖЕННЯ (мініатюра)
+              ========================================= */}
 
-        <div className="chat-composer-bottom">
+          {(image || preparing) && (
+            <div className="composer-attachment">
+              {preparing ? (
+                <span className="composer-attachment-status">Обробка зображення…</span>
+              ) : (
+                <div className="composer-attachment-thumb">
+                  <img src={image.previewUrl} alt="Прикріплене зображення" />
+                  <button
+                    type="button"
+                    className="composer-attachment-remove"
+                    title="Прибрати зображення"
+                    aria-label="Прибрати зображення"
+                    onClick={handleRemoveImage}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
-          <div className="chat-composer-left">
+          <div className="chat-composer-row">
 
-            {/* Вкладення */}
+            {/* Дії з обраним ніком (плюс) */}
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={IMAGE_ACCEPT}
-              hidden
-              onChange={handleFileChange}
+            <DmTriggerButton
+              login={actionTarget?.login}
+              color={actionTarget?.color}
+              room={activeRoom}
+              disabled={!actionTarget || disabled}
+              dropup
+              showHeader
+              buttonClassName="composer-tool-btn"
+              onAction={(login) => onRemoveNickname?.(login)}
             />
-            <button
-              type="button"
-              className="composer-tool-btn"
-              title="Прикріпити зображення (JPEG, PNG, WebP)"
-              disabled={disabled || preparing || sending}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Paperclip size={18} />
-            </button>
-
 
             {/* Емодзі */}
 
@@ -369,6 +348,7 @@ export function ChatComposer({
                 type="button"
                 className="composer-tool-btn"
                 title="Емодзі"
+                aria-label="Емодзі"
                 onClick={() =>
                   setShowEmoji((prev) => !prev)
                 }
@@ -411,40 +391,43 @@ export function ChatComposer({
 
             </div>
 
-
-            {/* Дії з обраним ніком (три крапки) */}
-
-            <DmTriggerButton
-              login={actionTarget?.login}
-              color={actionTarget?.color}
-              room={activeRoom}
-              disabled={!actionTarget || disabled}
-              dropup
-              showHeader
-              buttonClassName="composer-tool-btn"
-              onAction={(login) => onRemoveNickname?.(login)}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={IMAGE_ACCEPT}
+              hidden
+              onChange={handleFileChange}
             />
-
-
-          </div>
-
-
-          {/* =========================================
-              ЛІЧИЛЬНИК + ВІДПРАВЛЕННЯ
-              ========================================= */}
-
-          <div className="chat-composer-right">
-
-            <span
-              className={`chat-character-count ${
-                message.length >= MAX_MESSAGE_LENGTH
-                  ? "is-limit"
-                  : ""
-              }`}
+            <button
+              type="button"
+              className="composer-tool-btn"
+              title="Прикріпити зображення (JPEG, PNG, WebP)"
+              aria-label="Прикріпити зображення"
+              disabled={disabled || preparing || sending}
+              onClick={() => fileInputRef.current?.click()}
             >
-              {message.length}/{MAX_MESSAGE_LENGTH}
-            </span>
+              <ImageIcon size={18} />
+            </button>
 
+            <input
+              type="text"
+              className="chat-input"
+              value={message}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
+              maxLength={MAX_MESSAGE_LENGTH}
+              disabled={disabled}
+              autoComplete="off"
+              enterKeyHint="send"
+              aria-label="Повідомлення"
+              placeholder={
+                disabled
+                  ? disabledReason || "Надсилання недоступне в цій кімнаті"
+                  : targetNicknames.length
+                  ? `Повідомлення для ${targetNicknames.map((n) => `@${n}`).join(", ")}...`
+                  : `Повідомлення в «${roomName ?? "чат"}»…`
+              }
+            />
 
             <button
               type="button"
@@ -457,13 +440,20 @@ export function ChatComposer({
                   ? describeCooldownHint(cooldownMs)
                   : "Надіслати повідомлення"
               }
+              aria-label="Надіслати повідомлення"
               onClick={handleSend}
             >
               <Send size={17} />
             </button>
 
-          </div>
+            {/* Лічильник не займає місця: з'являється на рамці біля ліміту */}
+            {nearLimit && (
+              <span className="composer-counter" title="Залишилося символів">
+                {MAX_MESSAGE_LENGTH - message.length}
+              </span>
+            )}
 
+          </div>
         </div>
 
       </div>

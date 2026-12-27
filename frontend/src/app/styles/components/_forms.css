@@ -64,28 +64,6 @@ input:focus {
 }
 
 /* ---------------------------------------------------------
-   CHAT TEXTAREA
-   --------------------------------------------------------- */
-
-.chat-input:focus {
-  border: 0 !important;
-
-  outline: none !important;
-
-  box-shadow: none !important;
-}
-
-/*
-   У textarea внутри composer свой focus.
-   Focus отображается у .chat-composer,
-   а не у самого textarea.
-*/
-
-.chat-composer:focus-within .chat-input {
-  box-shadow: none !important;
-}
-
-/* ---------------------------------------------------------
    PLACEHOLDER
    --------------------------------------------------------- */
 

@@ -31,15 +31,7 @@
   }
 
   .chat-input-section {
-    padding: 0.5rem 10px 0.75rem;
-  }
-
-  .chat-composer {
-    min-height: 64px;
-
-    border-radius: var(--ui-border-radius);
-
-    padding: 0.65rem;
+    padding: 0.5rem 10px;
   }
 
   .chat-input-hint {

@@ -59,8 +59,8 @@
 /* У формі повідомлення кнопка виглядає як інші інструменти (.composer-tool-btn),
    а без обраного ніка — неактивна. */
 .dm-trigger-btn.composer-tool-btn {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
 }
 
 .dm-trigger-btn:disabled {

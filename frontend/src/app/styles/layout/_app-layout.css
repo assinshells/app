@@ -41,6 +41,25 @@
   flex-direction: column;
 }
 
+/* Вікно чату, особистий діалог і профіль — ті самі кольори, що й у
+   сайдбарі (палітра --auth-*, _authentication.css), у світлій і темній темі. */
+.chat-main,
+.private-view,
+.app-panel {
+  --ui-body-bg: var(--auth-card-bg);
+  --ui-body-color: var(--auth-text);
+  --ui-secondary-color: var(--auth-muted);
+  --ui-secondary-bg: var(--auth-field-bg);
+  --ui-border-color: var(--auth-border);
+  --ui-border-radius: 0.625rem;
+  --ui-primary: var(--auth-link);
+  --ui-primary-rgb: var(--auth-primary-rgb);
+  --ui-danger: var(--auth-danger);
+
+  color: var(--ui-body-color);
+  background: var(--ui-body-bg);
+}
+
 /* =========================================================
    SIMPLEBAR — скрол-області (shared/ui/scrollbar/AppScrollbar) з
    автоприховуванням повзунка.
