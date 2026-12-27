@@ -38,15 +38,16 @@ function checkRateLimit(socket) {
  * рядок у своїй стрічці), а payload.room — це НАЗВА кімнати, згадана в
  * тексті повідомлення; для події 'switch' вони РІЗНІ: розсилається в
  * СТАРУ кімнату (scopeRoom), а текст називає НОВУ (payload.room), див.
- * joinRoom нижче. Текст повідомлення не залежить від статі користувача
- * (див. widgets/chat-conversation) — gender сюди свідомо не передається.
+ * joinRoom нижче. gender потрібен фронтенду, щоб обрати форму дієслова
+ * (див. shared/lib/systemMessage.js).
  */
-function broadcastSystemEvent(io, scopeRoom, { event, login, color, room }) {
+function broadcastSystemEvent(io, scopeRoom, { event, login, gender, color, room }) {
   io.to(scopeRoom).emit(SOCKET_EVENTS.SYSTEM_EVENT, {
     id: `sys-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     type: "system",
     event,
     login,
+    gender,
     color,
     room,
     timestamp: Date.now(),
@@ -64,7 +65,7 @@ function broadcastSystemEvent(io, scopeRoom, { event, login, color, room }) {
  * функція лише ЗБИРАЄ їх у systemEvents і повертає викликаючому
  * коду (див. SOCKET_EVENTS.ROOM_JOIN нижче), щоб той розіслав їх уже
  * ПІСЛЯ відправлення ack з історією. Це важливо: якщо розіслати їх
- * раніше за ack, клієнт отримає live-подію "Ласкаво просимо" раніше,
+ * раніше за ack, клієнт отримає live-подію "зайшов" раніше,
  * ніж ack зі знімком історії, а обробник ack безумовно робить
  * setMessages(result.messages) — це стерло б уже відмальоване
  * системне повідомлення (гонка станів, через яку воно "блимало" і
@@ -121,15 +122,16 @@ async function joinRoom(io, socket, requestedRoom) {
       // включає count: 0 для спорожнілої кімнати (див. presence.js).
       await broadcastRoomUsers(io, previousRoom);
 
-      // "Переходить у кімнату X" — бачать ЛИШЕ ті, хто залишився в
+      // "Перейшов у кімнату X" — бачать ЛИШЕ ті, хто залишився в
       // СТАРІЙ кімнаті (scopeRoom = previousRoom); сам той, хто переходить,
       // цього вже не побачить (він вийшов з previousRoom рядком вище) —
-      // і це правильно, йому за мить прийде своє "Ласкаво просимо" в нову.
+      // і це правильно, йому за мить прийде своє "зайшов" в нову.
       systemEvents.push({
         scopeRoom: previousRoom,
         payload: {
           event: "switch",
           login: socket.data.login,
+          gender: socket.data.gender,
           color: socket.data.color,
           room: targetRoom,
         },
@@ -147,7 +149,7 @@ async function joinRoom(io, socket, requestedRoom) {
     await broadcastRoomUsers(io, targetRoom);
     await broadcastRoomsState(io);
 
-    // "Ласкаво просимо до чату" — бачать УСІ, хто зараз у цільовій
+    // "Зайшов у кімнату" — бачать УСІ, хто зараз у цільовій
     // кімнаті (включно з самим тим, хто увійшов, він вже participant
     // targetRoom після socket.join вище), незалежно від того, перший
     // це вхід за сесію чи перехід з іншої кімнати — повідомлення однакове.
@@ -156,6 +158,7 @@ async function joinRoom(io, socket, requestedRoom) {
       payload: {
         event: "join",
         login: socket.data.login,
+        gender: socket.data.gender,
         color: socket.data.color,
         room: targetRoom,
       },
@@ -194,7 +197,7 @@ export function registerChatSocket(io, socket) {
 
       // Див. коментар у joinRoom: розсилаємо ЛИШЕ після ack, щоб
       // клієнт встиг застосувати історію раніше, ніж отримає живе
-      // "Ласкаво просимо"/"переходить" — інакше воно було б стерто
+      // "зайшов"/"перейшов" — інакше воно було б стерто
       // безумовним setMessages(result.messages) в обробнику ack.
       for (const { scopeRoom, payload: eventPayload } of systemEvents) {
         broadcastSystemEvent(io, scopeRoom, eventPayload);
@@ -463,14 +466,15 @@ export function registerChatSocket(io, socket) {
 
       // Сокет витіснено новою сесією того самого акаунта (див.
       // sockets/singleSession.js) — користувач нікуди не пішов, тож
-      // "Покидає чат" не показуємо. Прапорець у Redis, бо витіснення може
+      // "Вийшов з кімнати" не показуємо. Прапорець у Redis, бо витіснення може
       // прийти з іншого інстансу.
       if (await wasReplaced(socket.id)) return;
 
-      // "Покидає чат" — бачать ті, хто залишився в кімнаті.
+      // "Вийшов з кімнати" — бачать ті, хто залишився в кімнаті.
       broadcastSystemEvent(io, room, {
         event: "leave",
         login: socket.data.login,
+        gender: socket.data.gender,
         color: socket.data.color,
         room,
       });

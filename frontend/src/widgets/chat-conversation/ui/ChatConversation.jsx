@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { formatMessageTime } from "@shared/lib/message.js";
 import { getEffectiveColorHex } from "@shared/constants/color.constants.js";
 import { useIsDarkTheme } from "@shared/lib/theme.js";
-import { hasRoomLink } from "@shared/lib/systemMessage.js";
+import { getSystemVerb, hasRoomLink } from "@shared/lib/systemMessage.js";
 import { ROOMS_BY_ID } from "@features/chat/constants/rooms.constants.js";
 import { AppScrollbar } from "@shared/ui/scrollbar";
 import { ChatImageButton } from "@shared/ui/image-viewer";
@@ -71,6 +71,8 @@ function SystemMessageRow({ message, currentUser, onNicknameClick, onRoomClick, 
   const timeLabel = formatMessageTime(message.timestamp);
   const roomName = ROOMS_BY_ID[message.room]?.name ?? message.room;
 
+  const verb = getSystemVerb(message.event, message.gender);
+
   const nicknameEl = isOwn ? (
     <span className="nickname-own">{message.login}</span>
   ) : (
@@ -102,16 +104,18 @@ function SystemMessageRow({ message, currentUser, onNicknameClick, onRoomClick, 
         <span className="message-time">{timeLabel}</span>{" "}
         {message.event === "join" && (
           <span className="system-message-text">
-            Ласкаво просимо до чату, {nicknameEl}!
+            В кімнату {verb} {nicknameEl}
           </span>
         )}
         {message.event === "switch" && (
           <span className="system-message-text">
-            {nicknameEl} переходить у кімнату {roomEl}
+            {nicknameEl} {verb} в кімнату {roomEl}
           </span>
         )}
         {message.event === "leave" && (
-          <span className="system-message-text">{nicknameEl} покидає чат</span>
+          <span className="system-message-text">
+            {nicknameEl} {verb} з кімнати
+          </span>
         )}
       </div>
     </div>
