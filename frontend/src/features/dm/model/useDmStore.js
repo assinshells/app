@@ -58,7 +58,7 @@ function emitWithAck(event, payload) {
  *
  * modalOpen — чи відкрита модалка особистих повідомлень
  *   (@widgets/private-chat/ui/PrivateMessagesModal). Тригер — іконка
- *   в шапці (DmHeaderButton) або пункт \"Написати особисте
+ *   в шапці (AppRail) або пункт \"Написати особисте
  *   повідомлення\" біля ніка / тост нового повідомлення.
  *
  * panelLogin — діалог, відкритий у правій частині модалки (null —

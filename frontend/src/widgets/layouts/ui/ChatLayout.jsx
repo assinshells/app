@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { AppRail } from "@widgets/app-rail";
 import { ChatHeader } from "@widgets/chat-header";
 import { ChatConversation } from "@widgets/chat-conversation";
 import { ChatComposer } from "@widgets/chat-composer";
@@ -34,8 +35,8 @@ import { useMediaQuery } from "@shared/lib/useMediaQuery.js";
 // через клік по ніку/часу в ChatConversation.
 const MAX_TARGETS = 3;
 
-// id модалки підтвердження виходу (кнопка-тригер — остання іконка в шапці,
-// див. HeaderActions).
+// id модалки підтвердження виходу (кнопка-тригер — унизу лівої рейки,
+// див. AppRail).
 const LOGOUT_MODAL_ID = "logoutConfirmModal";
 
 export function ChatLayout({ login, initialRoom, onLogout }) {
@@ -323,12 +324,13 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
 
   return (
     <div className="layout-wrapper app-layout">
+      <AppRail logoutModalId={LOGOUT_MODAL_ID} />
+
       <div className="user-chat">
         <div className="chat-main">
           <ChatHeader
             title={activeRoomName}
             online={connected}
-            logoutModalId={LOGOUT_MODAL_ID}
           />
           <ConfinementBanner confinement={confinement} />
           <RoomBanNoticeBanner notice={roomBanNotice} />

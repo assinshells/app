@@ -1,0 +1,107 @@
+/* =========================================================
+   APP RAIL — вертикальна рейка ліворуч. Палітра --auth-* спільна
+   з екранами авторизації (_authentication.css).
+   ========================================================= */
+
+.app-rail {
+  box-sizing: border-box;
+  flex: 0 0 75px;
+  min-width: 75px;
+  max-width: 75px;
+  height: 100%;
+  padding: 16px 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  overflow-y: auto;
+
+  background: var(--auth-card-bg);
+  border-right: 1px solid var(--auth-border);
+}
+
+/* min-height 570px — лише там, де вистачає ширини: на телефоні з
+   відкритою клавіатурою це виштовхнуло б поле вводу за екран. */
+@media (min-width: 992px) {
+  .app-layout {
+    min-height: 570px;
+  }
+
+  .app-rail {
+    min-height: 570px;
+  }
+}
+
+.app-rail-logo {
+  width: 48px;
+  height: auto;
+}
+
+/* auto-відступи тримають іконки по центру вільного простору */
+.app-rail-nav {
+  margin-block: auto;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-rail-btn {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background: transparent;
+  color: var(--auth-muted);
+  cursor: pointer;
+
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.app-rail-btn:hover {
+  color: var(--auth-link);
+  background: rgba(var(--auth-primary-rgb), 0.1);
+}
+
+.app-rail-btn:focus-visible {
+  outline: 2px solid var(--auth-primary);
+  outline-offset: 2px;
+}
+
+.app-rail-btn.is-active {
+  color: var(--auth-on-primary);
+  background: var(--auth-primary);
+}
+
+.app-rail-logout:hover {
+  color: var(--auth-danger);
+  background: color-mix(in srgb, var(--auth-danger) 12%, transparent);
+}
+
+.app-rail-badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  min-width: 1.2rem;
+  padding: 0.25em 0.4em;
+
+  border: 2px solid var(--auth-card-bg);
+  border-radius: 999px;
+  background: var(--auth-danger);
+  color: var(--auth-card-bg);
+
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
