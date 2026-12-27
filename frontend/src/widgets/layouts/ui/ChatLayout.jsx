@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { AppRail } from "@widgets/app-rail";
-import { ChatHeader } from "@widgets/chat-header";
 import { ChatConversation } from "@widgets/chat-conversation";
 import { ChatComposer } from "@widgets/chat-composer";
 import { LogoutConfirmModal } from "@features/auth/logout/ui/LogoutConfirmModal.jsx";
-import { SidePanel, SettingsModal, GalleryModal } from "@widgets/side-panel";
-import { ChatSidebar, PrivateChatView } from "@widgets/chat-sidebar";
+import { SidePanel } from "@widgets/side-panel";
+import { ChatSidebar, PrivateChatView, SectionView } from "@widgets/chat-sidebar";
 import {
   updateColor as updateColorRest,
   updateTextStyle as updateTextStyleRest,
@@ -27,7 +26,7 @@ import {
 import { ROOMS_BY_ID } from "@features/chat/constants/rooms.constants.js";
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
 import { useSidePanelStore } from "@shared/lib/sidePanelStore.js";
-import { useSidebarStore } from "@shared/lib/sidebarStore.js";
+import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
 
 // Скільки ніків/міток часу можна одночасно прикріпити до повідомлення
 // через клік по ніку/часу в ChatConversation.
@@ -71,7 +70,7 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
 
   // Тиха синхронізація зведення особистих діалогів одразу після
   // встановлення/відновлення з'єднання — без цього бейдж лічильника в
-  // шапці (ChatHeader) лишався б порожнім аж до першого ручного
+  // рейці (AppRail) лишався б порожнім аж до першого ручного
   // відкриття інбоксу: conversations на старті сесії порожній, і
   // ніщо, крім openInbox (клік по іконці "Пошта"), його раніше не
   // наповнювало. Спрацьовує і на перший конект, і на кожне
@@ -149,14 +148,25 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
 
   // Права панель — лише профіль іншого користувача (useSidePanelStore);
   // кімнати, користувачі й діалоги — у лівому сайдбарі, налаштування,
-  // галерея й особисті — у модалках з іконок шапки.
+  // галерея, налаштування й особисті — вкладки рейки.
   const sidePanel = useSidePanelStore((state) => state.panel);
   const closeSidePanel = useSidePanelStore((state) => state.close);
 
   // Приватний діалог, що замінює загальний чат.
   const privateLogin = useDmStore((state) => state.panelLogin);
 
-  // Телефон: сайдбар висувається іконками рейки.
+  // Розділ галереї чи налаштувань, що займає місце чату.
+  const tab = useSidebarStore((state) => state.tab);
+  const section = useSidebarStore((state) =>
+    state.tab === SIDEBAR_TABS.GALLERY
+      ? state.gallerySection
+      : state.tab === SIDEBAR_TABS.SETTINGS
+        ? state.settingsSection
+        : null,
+  );
+  const covered = Boolean(privateLogin || section);
+
+  // Телефон: сайдбар відкривається іконками нижньої панелі.
   const sidebarOpen = useSidebarStore((state) => state.mobileOpen);
   const closeSidebar = useSidebarStore((state) => state.closeMobile);
 
@@ -310,7 +320,7 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
 
   return (
     <div className="layout-wrapper app-layout">
-      <AppRail logoutModalId={LOGOUT_MODAL_ID} />
+      <AppRail logoutModalId={LOGOUT_MODAL_ID} online={connected} />
 
       <ChatSidebar
         login={login}
@@ -320,15 +330,16 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
         selectedNicknames={targetNicknames}
         onSelectRoom={handleSelectRoom}
         onNicknameClick={handlePanelNicknameClick}
+        logoutModalId={LOGOUT_MODAL_ID}
       />
 
       <div className="user-chat">
         {/* Загальний чат лишається змонтованим: чернетка й прокрутка зберігаються. */}
-        <div className="chat-main" inert={Boolean(privateLogin)}>
-          <ChatHeader
-            title={activeRoomName}
-            online={connected}
-          />
+        <div className="chat-main" inert={covered}>
+          <h1 className="sr-only">{activeRoomName}</h1>
+          {!connected && (
+            <div className="chat-offline" role="status">Підключення…</div>
+          )}
           <ConfinementBanner confinement={confinement} />
           <RoomBanNoticeBanner notice={roomBanNotice} />
           {roomBan && (
@@ -366,6 +377,7 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
             roomUsers={visibleRoomUsers}
           />
           <ChatComposer
+            roomName={activeRoomName}
             onSend={sendMessage}
             cooldownMs={cooldownMs}
             targetNicknames={targetNicknames}
@@ -388,17 +400,20 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
           />
         </div>
         {privateLogin && <PrivateChatView login={privateLogin} />}
+        {section && (
+          <SectionView
+            tab={tab}
+            section={section}
+            onColorChange={handleColorChange}
+            onTextStyleChange={handleTextStyleChange}
+            onStatusChange={handleStatusChange}
+          />
+        )}
       </div>
 
       {sidePanelNode}
 
       <DmToast />
-      <GalleryModal />
-      <SettingsModal
-        onColorChange={handleColorChange}
-        onTextStyleChange={handleTextStyleChange}
-        onStatusChange={handleStatusChange}
-      />
 
       <LogoutConfirmModal modalId={LOGOUT_MODAL_ID} onConfirm={onLogout} />
       <BlockConfirmModal onBlocked={handleRemoveNickname} />

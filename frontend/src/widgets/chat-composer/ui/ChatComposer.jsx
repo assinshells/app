@@ -42,6 +42,7 @@ export function ChatComposer({
   activeRoom,
   disabled = false,
   disabledReason,
+  roomName,
 }) {
   const [message, setMessage] = useState("");
   const [showEmoji, setShowEmoji] = useState(false);
@@ -325,7 +326,7 @@ export function ChatComposer({
               ? disabledReason || "Надсилання недоступне в цій кімнаті"
               : targetNicknames.length
               ? `Повідомлення для ${targetNicknames.map((n) => `@${n}`).join(", ")}...`
-              : "Повідомлення..."
+              : `Повідомлення в «${roomName ?? "чат"}»…`
           }
         />
 

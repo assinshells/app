@@ -30,26 +30,30 @@
   box-sizing: border-box;
   flex: 0 0 auto;
   min-height: 69px;
-  margin: 0;
   padding: 0 1rem;
 
   display: flex;
   align-items: center;
+  justify-content: space-between;
 
   border-bottom: 1px solid var(--auth-border);
+}
+
+.app-sidebar-title h2 {
+  margin: 0;
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.app-sidebar .app-sidebar-close {
+  display: none;
 }
 
 .app-sidebar .private-modal-list,
 .app-sidebar .private-modal-empty {
   flex: 1 1 auto;
   min-height: 0;
-}
-
-.app-sidebar-backdrop {
-  display: none;
 }
 
 .user-chat {
@@ -87,48 +91,115 @@
   }
 }
 
+.app-sidebar-section {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--auth-border);
+}
+
+.section-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Назву й "Назад" показує шапка розділу. */
+.section-body > .app-panel-overlay:first-child > .app-panel-header {
+  display: none;
+}
+
+.chat-offline {
+  padding: 0.25rem 1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  background: color-mix(in srgb, var(--ui-warning) 22%, transparent);
+}
+
+.app-rail-status {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  border: 2px solid var(--auth-card-bg);
+  box-sizing: content-box;
+}
+
+@media (min-width: 992px) {
+  .app-sidebar-logout {
+    display: none;
+  }
+}
+
+/* Телефон: рейка стає нижньою панеллю, сайдбар — екраном над нею. */
 @media (max-width: 991.98px) {
-  .app-rail {
-    position: relative;
-    z-index: 1011;
+  .app-layout {
+    --app-bar-height: calc(62px + env(safe-area-inset-bottom, 0px));
+    flex-direction: column;
+  }
+
+  .app-layout .app-rail {
+    order: 1;
+    flex: 0 0 var(--app-bar-height);
+    width: 100%;
+    max-width: none;
+    height: var(--app-bar-height);
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    flex-direction: row;
+    border-right: 0;
+    border-top: 1px solid var(--auth-border);
+    overflow: visible;
+  }
+
+  .app-rail-logo,
+  .app-rail-logout {
+    display: none;
+  }
+
+  .app-layout .app-rail-nav {
+    flex: 1;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 0;
+  }
+
+  .app-layout .user-chat {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
   }
 
   .app-sidebar {
     position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 75px;
+    inset: 0 0 var(--app-bar-height) 0;
     z-index: 1010;
-
-    width: min(300px, calc(100vw - 75px));
+    width: auto;
     height: auto;
-
+    border-right: 0;
+    padding-top: env(safe-area-inset-top, 0px);
     visibility: hidden;
-    transform: translateX(-100%);
-    transition:
-      transform 0.2s ease,
-      visibility 0s linear 0.2s;
   }
 
   .app-sidebar.is-open {
     visibility: visible;
-    transform: translateX(0);
-    transition: transform 0.2s ease;
-    box-shadow: var(--ui-box-shadow-lg);
   }
 
-  .app-sidebar-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0 0 0 75px;
-    z-index: 1009;
-    background: rgba(0, 0, 0, 0.45);
-  }
+.app-sidebar .app-sidebar-close {
+  display: flex;
+}
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .app-sidebar,
-  .app-sidebar.is-open {
+@media (max-width: 991.98px) and (pointer: coarse) {
+  /* задержка при возврате: кнопка «Надіслати» не «уедет» из-под пальца */
+  .app-layout .app-rail {
+    transition: flex-basis 0s 0.2s, height 0s 0.2s, visibility 0s 0.2s;
+  }
+
+  .app-layout:has(.user-chat :is(textarea, input[type="text"]):focus) .app-rail {
+    flex-basis: 0;
+    height: 0;
+    padding-block: 0;
+    border: 0;
+    visibility: hidden;
     transition: none;
   }
 }

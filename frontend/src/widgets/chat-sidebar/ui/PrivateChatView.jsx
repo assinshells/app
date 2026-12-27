@@ -2,7 +2,6 @@ import { ArrowLeft } from "lucide-react";
 
 import { useDmStore } from "@features/dm";
 import { PrivateChat } from "@widgets/private-chat";
-import { HeaderActions } from "@widgets/chat-header";
 import { getEffectiveColorHex } from "@shared/constants/color.constants.js";
 import { useIsDarkTheme } from "@shared/lib/theme.js";
 
@@ -33,7 +32,6 @@ export function PrivateChatView({ login }) {
               {login}
             </span>
           </div>
-          <HeaderActions />
         </div>
       </header>
       <PrivateChat key={login} login={login} />
