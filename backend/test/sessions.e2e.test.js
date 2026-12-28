@@ -113,11 +113,11 @@ test("помилка БД у message:send не зупиняє сервер і н
   const s = await session(await call("/api/auth/login", { login: "carol", password: "newpass2" }));
   const socket = await connect(s);
   await socket.timeout(3000).emitWithAck("room:join", "general");
-  await db.pool.query("ALTER TABLE bans RENAME TO bans_off");
+  await db.pool.query("ALTER TABLE messages RENAME TO messages_off");
   const failed = await socket.timeout(3000).emitWithAck("message:send", { text: "hello" });
   assert.equal(failed.code, "INTERNAL_ERROR");
-  assert.doesNotMatch(failed.message, /bans/);
-  await db.pool.query("ALTER TABLE bans_off RENAME TO bans");
+  assert.doesNotMatch(failed.message, /messages/);
+  await db.pool.query("ALTER TABLE messages_off RENAME TO messages");
   assert.equal(child.exitCode, null);
   assert.equal((await socket.timeout(3000).emitWithAck("message:send", { text: "again" })).success, true);
 });
@@ -127,4 +127,17 @@ test("publish при закритому Redis не відхиляється", { 
   await redisClient.quit();
   assert.equal(await redisClient.publish("x", "y"), 0);
   await redisClient.connect();
+});
+
+test("без антиспаму й фільтрів: повтори, капс і посилання проходять", { skip }, async () => {
+  const s = await session(await call("/api/auth/login", { login: "carol", password: "newpass2" }));
+  const socket = await connect(s);
+  await socket.timeout(3000).emitWithAck("room:join", "general");
+  const texts = [...Array(30).fill("ПОВТОР ПОВТОР ПОВТОР http://a.io http://b.io http://c.io"), "Херсон"];
+  for (const text of texts) {
+    const res = await socket.timeout(3000).emitWithAck("message:send", { text });
+    assert.equal(res.success, true, JSON.stringify(res));
+  }
+  assert.equal((await call("/api/roles/assign", {})).status, 404);
+  assert.equal((await call("/api/moderation/kick", {})).status, 404);
 });

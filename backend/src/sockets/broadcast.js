@@ -3,8 +3,7 @@ import { RoomPresence } from "./presence.js";
 import logger from "../config/logger.js";
 
 /**
- * Винесено з chat.socket.js: ці розсилки потрібні і
- * sockets/moderationEnforcement.js (кік/бан змінює склад кімнати).
+ * Розсилки складу кімнат.
  *
  * Presence тепер у Redis, тому обидві функції асинхронні. Вони НІКОЛИ не
  * відхиляють проміс: їх часто викликають без await, а необроблене

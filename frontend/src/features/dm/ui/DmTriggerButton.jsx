@@ -2,13 +2,8 @@ import { useRef } from "react";
 import { Plus } from "lucide-react";
 
 import { useDmStore } from "@features/dm/model/useDmStore.js";
-import { useRolesStore } from "@features/roles/model/useRolesStore.js";
-import { useModerationStore } from "@features/moderation/model/useModerationStore.js";
 import { useBlockStore } from "@features/block/model/useBlockStore.js";
 import { useFriendStore } from "@features/friends/model/useFriendStore.js";
-import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
-import { ROLE_MANAGER_ROLES } from "@shared/constants/role.constants.js";
-import { canModerateRoom } from "@shared/constants/moderationAction.constants.js";
 // Пункт "Написати особисте повідомлення" відкриває діалог у модалці
 // приватних повідомлень (її тригер — іконка message-circle в шапці).
 import { useSidePanelStore } from "@shared/lib/sidePanelStore.js";
@@ -30,37 +25,17 @@ import { useSidePanelStore } from "@shared/lib/sidePanelStore.js";
  *    стани (перевіряється на бекенді), тому пункт "Додати до друзів"
  *    прихований, поки користувач заблокований — лишається лише
  *    "Розблокувати";
- *  - "Заблокувати" / "Розблокувати" (усім, завжди — на відміну від
- *    ролевих пунктів нижче, це персональна дія, а не модерація, див.
+ *  - "Заблокувати" / "Розблокувати" (персональна дія, див.
  *    features/block/model/useBlockStore.js): заблокований користувач
  *    зникає з чату/списку користувачів ЛИШЕ для того, хто натиснув
  *    (фільтрація в ChatLayout), і більше не може писати особисті
- *    повідомлення (перевіряється на бекенді);
- *  - "Керувати роллю" — лише якщо ВЛАСНА роль admin/superadmin
- *    (ROLE_MANAGER_ROLES);
- *  - "Кикнути" / "Бан" — якщо власна роль може модерувати саме `room`
- *    (canModerateRoom: admin/superadmin — будь-яку, moderator —
- *    лише свої moderatorRooms, див. useCurrentUserStore). Кожен пункт
- *    відкриває СВОЮ модалку (KickModal/BanModal, обидві рендеряться
- *    один раз у ChatLayout) — вибір кнопки всередині кожної модалки
- *    вже визначає, яка саме дія (в беспредел/із чату, бан
- *    кімнати/бан чату) виконується.
- * Реальна перевірка прав у всіх випадках все одно на бекенді — тут
- * лише видимість пунктів меню.
+ *    повідомлення (перевіряється на бекенді).
  *
- * login/color — той, з ким починаємо діалог або кого караємо (колір —
- * щоб модалка одразу могла зафарбувати ім'я, не роблячи окремого
- * запиту). room — кімната, з чийого списку/стрічки відкрито меню
- * (ChatComposer отримує activeRoom від ChatLayout) — саме вона є ціллю "в беспредел" (kickToBespredel);
- * "із чату"/"бан кімнати"/"бан чату" від конкретної room не залежать.
+ * login/color — той, з ким починаємо діалог.
  */
 export function DmTriggerButton({
   login,
   color,
-  room,
-  roleModalId = "roleManageModal",
-  kickModalId = "kickModerationModal",
-  banModalId = "banModerationModal",
   // Кнопка живе у формі повідомлення (ChatComposer): неактивна, поки
   // жодного ніка не обрано (disabled), меню розкривається вгору (dropup)
   // і підписане ніком, до якого застосовуються дії (showHeader).
@@ -73,8 +48,6 @@ export function DmTriggerButton({
   onAction,
 }) {
   const openConversation = useDmStore((state) => state.openConversation);
-  const openRoleManager = useRolesStore((state) => state.openFor);
-  const openModeration = useModerationStore((state) => state.openFor);
 
   const isBlocked = useBlockStore((state) => state.blockedLogins.has(login));
   const unblockUser = useBlockStore((state) => state.unblockUser);
@@ -83,12 +56,6 @@ export function DmTriggerButton({
   const isFriend = useFriendStore((state) => state.friendLogins.has(login));
   const addFriend = useFriendStore((state) => state.addFriend);
   const removeFriend = useFriendStore((state) => state.removeFriend);
-
-  const ownRole = useCurrentUserStore((state) => state.role);
-  const ownModeratorRooms = useCurrentUserStore((state) => state.moderatorRooms);
-
-  const canManageRoles = ROLE_MANAGER_ROLES.includes(ownRole);
-  const canModerate = Boolean(room) && canModerateRoom(ownRole, ownModeratorRooms, room);
 
   // Після дії меню закриваємо явно (stopPropagation в обробниках не дає
   // події дійти до автозакриття Bootstrap, а кнопка одразу стає
@@ -196,55 +163,6 @@ export function DmTriggerButton({
           {isBlocked ? "Розблокувати" : "Заблокувати"}
         </a>
 
-        {canManageRoles && (
-          <a
-            className="dropdown-item"
-            href="#"
-            data-toggle="modal"
-            data-target={`#${roleModalId}`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              openRoleManager(login, color);
-              finish();
-            }}
-          >
-            Керувати роллю
-          </a>
-        )}
-
-        {canModerate && (
-          <>
-            <a
-              className="dropdown-item"
-              href="#"
-              data-toggle="modal"
-              data-target={`#${kickModalId}`}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                openModeration(login, color, room);
-                finish();
-              }}
-            >
-              Кикнути
-            </a>
-            <a
-              className="dropdown-item"
-              href="#"
-              data-toggle="modal"
-              data-target={`#${banModalId}`}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                openModeration(login, color, room);
-                finish();
-              }}
-            >
-              Бан
-            </a>
-          </>
-        )}
       </div>
     </div>
   );

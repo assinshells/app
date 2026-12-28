@@ -9,8 +9,6 @@ import authRoutes from "./routes/auth.routes.js";
 import messageRoutes from "./routes/message.routes.js";
 import imageRoutes from "./routes/image.routes.js";
 import galleryRoutes from "./routes/gallery.routes.js";
-import roleRoutes from "./routes/role.routes.js";
-import moderationActionRoutes from "./routes/moderationAction.routes.js";
 import { pool } from "./config/database.js";
 import { redisClient } from "./config/redis.js";
 import { notFoundHandler } from "./middlewares/notFound.middleware.js";
@@ -75,8 +73,6 @@ app.get("/ready", async (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/images", imageRoutes);
-app.use("/api/roles", roleRoutes);
-app.use("/api/moderation", moderationActionRoutes);
 
 app.use(notFoundHandler);
 app.use(globalExceptionHandler);

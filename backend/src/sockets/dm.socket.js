@@ -4,28 +4,6 @@ import { PrivateMessageService } from "../services/privateMessage.service.js";
 import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
 import logger from "../config/logger.js";
 
-// Той самий принцип, що й у chat.socket.js — незалежний лічильник, свій
-// власний ліміт на особисті повідомлення (не витрачає "бюджет" публічного
-// чату і навпаки).
-const RATE_LIMIT_WINDOW_MS = 10_000;
-const RATE_LIMIT_MAX_MESSAGES = 20;
-
-function isRateLimited(socket) {
-  const now = Date.now();
-  const timestamps = (socket.data.dmTimestamps ?? []).filter(
-    (t) => now - t < RATE_LIMIT_WINDOW_MS,
-  );
-
-  if (timestamps.length >= RATE_LIMIT_MAX_MESSAGES) {
-    socket.data.dmTimestamps = timestamps;
-    return true;
-  }
-
-  timestamps.push(now);
-  socket.data.dmTimestamps = timestamps;
-  return false;
-}
-
 export function registerDmSocket(io, socket) {
   // Персональний канал користувача. На відміну від currentRoom (див.
   // chat.socket.js), сокет вступає сюди один раз при конекті і НЕ
@@ -107,14 +85,6 @@ export function registerDmSocket(io, socket) {
         socket.emit(SOCKET_EVENTS.DM_ERROR, result);
       }
     };
-
-    if (isRateLimited(socket)) {
-      return respond({
-        success: false,
-        code: "RATE_LIMITED",
-        message: "Забагато повідомлень",
-      });
-    }
 
     const recipientLogin = typeof payload === "object" ? payload?.to : undefined;
     const text = typeof payload === "object" ? payload?.text : undefined;

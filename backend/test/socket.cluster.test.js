@@ -19,8 +19,6 @@ const clients = [];
 let RoomPresenceFactory;
 let singleSessionGuard;
 let wasReplaced;
-let forceLeaveRoom;
-let forceDisconnectUser;
 let dmChannel;
 
 async function startInstance(name) {
@@ -86,7 +84,6 @@ before(async () => {
   redisMod = await connectTestRedis();
   ({ createRoomPresence: RoomPresenceFactory } = await import("../src/sockets/presence.js"));
   ({ singleSessionGuard, wasReplaced } = await import("../src/sockets/singleSession.js"));
-  ({ forceLeaveRoom, forceDisconnectUser } = await import("../src/sockets/moderationEnforcement.js"));
   ({ dmChannel } = await import("../src/constants/chat.constants.js"));
 });
 
@@ -122,39 +119,4 @@ test("витіснення сесії працює крізь інстанси, 
   assert.equal(await closed, "io server disconnect");
   await sleep(50);
   assert.equal(await wasReplaced(firstId), true);
-});
-
-test("модерація з інстансу B виштовхує сокет, що живе на інстансі A", { skip: skipRedis }, async () => {
-  const [a, b] = instances;
-  const victim = await connect(a, 303);
-  await new Promise((r) => victim.emit("room:join", "lobby", r));
-  assert.equal(await b.presence.countUsers("lobby") >= 1, true);
-
-  const notified = nextEvent(victim, "moderation:kicked");
-  await forceLeaveRoom(b.io, 303, "lobby", { event: "moderation:kicked", reason: "test" });
-
-  assert.deepEqual(await notified, { room: "lobby", reason: "test" });
-  // presence очищено, "поточна кімната" сокета в Redis обнулена
-  const users = await a.presence.listUsers("lobby");
-  assert.equal(users.some((u) => u.id === 303), false);
-  assert.equal(await a.presence.getSocketRoom(victim.id), null);
-
-  // сокет реально покинув кімнату: розсилка в lobby його вже не торкається
-  let got = false;
-  victim.once("probe", () => { got = true; });
-  a.io.to("lobby").emit("probe");
-  await sleep(150);
-  assert.equal(got, false);
-});
-
-test("глобальний бан з інстансу B розриває з'єднання на інстансі A", { skip: skipRedis }, async () => {
-  const [a, b] = instances;
-  const victim = await connect(a, 404);
-  await new Promise((r) => victim.emit("room:join", "lobby", r));
-
-  const closed = nextEvent(victim, "disconnect", 3000);
-  await forceDisconnectUser(b.io, 404, { event: "moderation:banned", reason: "x" });
-  assert.equal(await closed, "io server disconnect");
-  await sleep(100);
-  assert.equal((await a.presence.listUsers("lobby")).some((u) => u.id === 404), false);
 });

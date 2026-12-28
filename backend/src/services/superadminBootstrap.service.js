@@ -6,9 +6,8 @@ import logger from "../config/logger.js";
 
 /**
  * ensureSuperadmin — гарантує, що при кожному старті бекенда існує
- * користувач SUPERADMIN_LOGIN з роллю 'superadmin' (саме він, за умовою
- * задачі, може призначати/знімати ролі іншим — див. constants/auth.constants.js
- * ROLE_MANAGER_ROLES і services/role.service.js).
+ * користувач SUPERADMIN_LOGIN з роллю 'superadmin' (він перевіряє
+ * фото галереї, див. constants/gallery.constants.js canReviewPhotos).
  *
  *  - Немає такого користувача — створюється з паролем SUPERADMIN_PASSWORD.
  *  - Є, але роль інша (наприклад, хтось поправив БД напряму) — роль

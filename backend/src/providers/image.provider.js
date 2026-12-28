@@ -1,6 +1,5 @@
 import { IMAGE_ERRORS, IMAGE_LIMITS } from "../constants/chat.constants.js";
 import { ImageValidationException } from "../exceptions/chat.exceptions.js";
-import { slidingWindowLimiter } from "./slidingWindow.provider.js";
 
 /**
  * sniffMime — визначає тип зображення за магічними байтами файлу.
@@ -58,23 +57,5 @@ export const ImageProvider = {
     }
 
     return { data, mime, size: data.length };
-  },
-
-  /**
-   * assertRateLimit — не більше IMAGE_LIMITS.RATE_MAX картинок за
-   * IMAGE_LIMITS.RATE_WINDOW_MS на користувача. Викликається лише коли
-   * картинка реально є в запиті, і лише ПІСЛЯ успішної валідації
-   * (відхилений файл не витрачає ліміт).
-   */
-  async assertRateLimit(userId) {
-    // Ліміт по userId (не по сокету — інакше обходиться кількома вкладками),
-    // лічильник у Redis, спільний для всіх інстансів.
-    const { limited } = await slidingWindowLimiter.consume(`rl:img:${userId}`, {
-      windowMs: IMAGE_LIMITS.RATE_WINDOW_MS,
-      max: IMAGE_LIMITS.RATE_MAX,
-    });
-    if (limited) {
-      throw new ImageValidationException("IMAGE_RATE_LIMITED", IMAGE_ERRORS.RATE_LIMITED);
-    }
   },
 };

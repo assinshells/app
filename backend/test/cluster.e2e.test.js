@@ -124,7 +124,7 @@ test("два інстанси: автоміграція, /ready, спільни�
   const [s1, s2] = await Promise.all([startServer(p1, url), startServer(p2, url)]);
 
   const versions = (await db.pool.query("SELECT version FROM schema_migrations")).rows;
-  assert.deepEqual(versions.map((r) => r.version), ["0000_baseline", "0001_message_refs", "0002_user_token_version"]);
+  assert.deepEqual(versions.map((r) => r.version), ["0000_baseline", "0001_message_refs", "0002_user_token_version", "0003_remove_moderation"]);
 
   const ready = await (await fetch(`http://127.0.0.1:${p1}/ready`)).json();
   assert.deepEqual(ready.checks, { postgres: "ok", redis: "ok" });
@@ -156,30 +156,11 @@ test("два інстанси: автоміграція, /ready, спільни�
   assert.equal(sent.success, true);
   assert.equal((await got).author, "alice");
 
-  // Ліміт частоти — на КОРИСТУВАЧА і спільний для інстансів (20 за 10 с):
-  // alice шле 12 повідомлень з інстансу 1, потім переходить на інстанс 2
-  // (це заодно перевіряє витіснення сесії між інстансами) і шле ще 12.
-  const sendBurst = async (client, from, n) => {
-    const out = [];
-    for (let i = from; i < from + n; i += 1) {
-      // різний текст, щоб не спрацював детектор дублів
-      out.push(await emitAck(client, "message:send", { text: `burst ${i} ${"abcdefghij"[i % 10]}` }));
-    }
-    return out;
-  };
-  const first = await sendBurst(a, 0, 12);
-  assert.ok(first.every((r) => r.success), "перші 12 проходять");
-
+  // витіснення сесії між інстансами
   const closed = waitFor(a, "disconnect");
   const a2 = await connect(s2, alice);
   assert.equal(await closed, "io server disconnect", "стару сесію з інстансу 1 витіснено");
   await emitAck(a2, "room:join", ROOM);
-
-  const second = await sendBurst(a2, 12, 12);
-  assert.ok(
-    second.some((r) => r.code === "RATE_LIMITED"),
-    "ліміт має діяти між інстансами: " + JSON.stringify(second.map((r) => r.code ?? "ok")),
-  );
 
   // graceful shutdown інстансу 2: чистий вихід, а його користувачі зникають зі спільного presence
   const code = s2.exit;

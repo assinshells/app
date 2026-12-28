@@ -3,7 +3,6 @@ import { UserRepository } from "../repositories/user.repository.js";
 import { toMessageDto } from "../dto/message.dto.js";
 import { MessageValidationException } from "../exceptions/chat.exceptions.js";
 import { ImageProvider } from "../providers/image.provider.js";
-import { ModerationService } from "../moderation/moderation.service.js";
 import {
   CHAT_ERRORS,
   CHAT_LIMITS,
@@ -34,11 +33,6 @@ export const MessageService = {
    * клієнт не може завести довільну.
    */
   async sendMessage({ authorId, authorLogin, authorColor, authorBold, authorItalic, text, image: rawImage, refs, room = DEFAULT_ROOM }) {
-    // Мут перевіряється раніше за нормалізацію тексту: замученому
-    // користувачу не потрібне пояснення про порожнє/довге повідомлення —
-    // йому потрібен лише код MUTED із часом, що залишився.
-    await ModerationService.assertNotMuted(authorId);
-
     const normalized = normalizeText(text);
 
     // Вкладення валідується за магічними байтами і розміром (див.
@@ -51,16 +45,6 @@ export const MessageService = {
     }
     if (normalized.length > CHAT_LIMITS.MAX_MESSAGE_LENGTH) {
       throw new MessageValidationException(CHAT_ERRORS.MESSAGE_TOO_LONG);
-    }
-
-    // Автомодератор працює з текстом: порожній підпис (лише картинка)
-    // не перевіряється, інакше повторні картинки без тексту ловилися б
-    // як спам-дубль. Частота картинок обмежується окремо.
-    if (normalized) {
-      await ModerationService.check({ userId: authorId, text: normalized });
-    }
-    if (image) {
-      await ImageProvider.assertRateLimit(authorId);
     }
 
     const safeRoom = isValidRoom(room) ? room : DEFAULT_ROOM;

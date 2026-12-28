@@ -74,7 +74,7 @@ export const fetchPublicGallery = ({ before, query } = {}) =>
     .then((r) => r.data);
 
 /**
- * Черга перевірки (лише admin/superadmin і модератори з правом): непроверені
+ * Черга перевірки (лише admin/superadmin): непроверені
  * фото всіх користувачів. pendingCount — скільки всього чекає перевірки.
  */
 export const fetchReviewGallery = ({ before, limit = 30, query } = {}) =>

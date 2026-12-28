@@ -4,7 +4,7 @@ import { create } from "zustand";
  * useCurrentUserStore — профіль поточного залогіненого користувача,
  * одержаний з GET /api/auth/me (див. shared/api/me.api.js). Потрібен,
  * щоб UI знав власну роль — access-токен навмисно не несе роль (вона
- * може змінитися до сплину токена, див. backend guards/role.guard.js),
+ * може змінитися до сплину токена),
  * тому це єдине джерело правди на фронті.
  *
  * Заповнюється в App.jsx одразу після успішного login/refresh,
@@ -25,10 +25,8 @@ export const useCurrentUserStore = create((set) => ({
   displayName: null,
   about: null,
   maritalStatus: null,
-  moderatorRooms: [],
-  // Право перевіряти фото галереї: admin/superadmin завжди, moderator — лише
-  // з виданим адміном прапорцем (приходить з GET /api/auth/me). Це лише
-  // підказка для UI, реальна перевірка — на бекенді, наживо.
+  // Право перевіряти фото галереї (GET /api/auth/me): лише
+  // admin/superadmin. Підказка для UI, реальна перевірка — на бекенді.
   canReviewPhotos: false,
 
   setUser: (user) =>
@@ -45,7 +43,6 @@ export const useCurrentUserStore = create((set) => ({
       displayName: user.displayName ?? null,
       about: user.about ?? null,
       maritalStatus: user.maritalStatus ?? null,
-      moderatorRooms: user.moderatorRooms ?? [],
       canReviewPhotos: Boolean(user.canReviewPhotos),
     }),
 
@@ -87,7 +84,6 @@ export const useCurrentUserStore = create((set) => ({
       displayName: null,
       about: null,
       maritalStatus: null,
-      moderatorRooms: [],
       canReviewPhotos: false,
     }),
 }));

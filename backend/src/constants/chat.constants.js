@@ -2,17 +2,6 @@ export const CHAT_ERRORS = Object.freeze({
   MESSAGE_EMPTY: "Текст повідомлення порожній",
   MESSAGE_TOO_LONG: "Текст повідомлення занадто довгий",
 
-  // Автомодератор (див. moderation/moderation.service.js). Тексти тут
-  // використовуються як fallback для логів/непередбачених клієнтів —
-  // основний текст для користувача підбирається на фронті за кодом
-  // помилки (див. shared/lib/moderationMessages.js), а не за цим рядком.
-  PROFANITY: "Повідомлення містить заборонену лексику",
-  CAPS_LOCK: "Будь ласка, не використовуйте забагато великих літер",
-  SPAM: Object.freeze({
-    duplicate: "Будь ласка, не повторюйте те саме повідомлення",
-    links: "Повідомлення схоже на спам із посиланнями",
-  }),
-  MUTED: "Вас тимчасово заглушено за повторні порушення",
 });
 
 // Зображення-вкладення. Клієнт перед відправленням зменшує/перекодовує
@@ -23,14 +12,11 @@ export const IMAGE_LIMITS = Object.freeze({
   MAX_BYTES: 1024 * 1024, // 1 МБ
   ALLOWED_MIME: Object.freeze(["image/jpeg", "image/png", "image/webp"]),
   // Окремий (суворіший за текстовий) ліміт частоти саме для картинок.
-  RATE_WINDOW_MS: 60_000,
-  RATE_MAX: 5,
 });
 
 export const IMAGE_ERRORS = Object.freeze({
   INVALID_TYPE: "Дозволені лише зображення JPEG, PNG або WebP",
   TOO_LARGE: "Зображення завелике (максимум 1 МБ)",
-  RATE_LIMITED: "Забагато зображень поспіль. Спробуйте трохи пізніше",
   NOT_FOUND: "Зображення не знайдено",
 });
 
@@ -139,14 +125,6 @@ export const ROOM_IDS = Object.freeze(ROOMS.map((room) => room.id));
 
 export const DEFAULT_ROOM = "general";
 
-// Кімната-"відстійник", куди примусово переводиться кожен кікнутий
-// (див. services/moderationAction.service.js, sockets/moderationEnforcement.js):
-// на час кіку користувач НЕ може перейти в жодну ІНШУ кімнату (перевіряється
-// в joinRoom, chat.socket.js), сама ж bespredel лишається звичайною
-// доступною кімнатою — тому саме вона, а не повний дисконект, і зроблена
-// "камерою": людина не випадає з чату повністю, просто на деякий час
-// обмежена одним конкретним місцем.
-export const KICK_CONFINEMENT_ROOM = "bespredel";
 
 export const isValidRoom = (room) => ROOM_IDS.includes(room);
 
@@ -209,7 +187,7 @@ export const SOCKET_EVENTS = Object.freeze({
 
   // Персональні блокування користувачів — свій канал, той самий
   // dmChannel(userId) (див. dmChannel вище): "Заблокувати" в дропдавні
-  // ніка доступне будь-якому користувачу, а не лише модерації.
+  // ніка доступне будь-якому користувачу.
   BLOCK_LIST: "block:list",
   BLOCK_ADD: "block:add",
   BLOCK_REMOVE: "block:remove",
@@ -229,19 +207,6 @@ export const SOCKET_EVENTS = Object.freeze({
   // причина, що й у BLOCK_UPDATED.
   FRIEND_UPDATED: "friend:updated",
 
-  // Модерація (кік/бан) — надсилаються АДРЕСНО жертві дії (див.
-  // sockets/moderationEnforcement.js), а не всій кімнаті: інші учасники
-  // дізнаються про звільнене місце лише через звичайний ROOM_USERS.
-  MODERATION_KICKED: "moderation:kicked",
-  MODERATION_BANNED: "moderation:banned",
-  // "Бан кімнати" (MODERATION_ACTIONS.BAN_ROOM) — на відміну від
-  // MODERATION_KICKED, це НЕ повне замкнення: жертву лише переносить у
-  // KICK_CONFINEMENT_ROOM одноразово (стартова точка), а надалі вона
-  // може переходити в будь-яку кімнату, окрім тих, куди видано
-  // room-бан (перевіряється звичайним BanRepository.findActive у
-  // room:join, як і будь-який інший room-бан) — тому це окрема подія,
-  // а не варіант MODERATION_KICKED.
-  MODERATION_ROOM_BANNED: "moderation:room_banned",
 
   // Одна активна сесія на користувача: нове підключення того самого
   // акаунта витісняє старі — див. sockets/singleSession.js. Старий

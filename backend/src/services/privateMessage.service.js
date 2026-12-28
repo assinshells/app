@@ -56,12 +56,6 @@ export const PrivateMessageService = {
       throw new PrivateMessageBlockedException();
     }
 
-    // Ліміт частоти картинок — ПІСЛЯ всіх перевірок, що можуть відхилити
-    // запит (блокування тощо): відхилена відправка не витрачає слот.
-    if (image) {
-      await ImageProvider.assertRateLimit(senderId);
-    }
-
     const created = await PrivateMessageRepository.create({
       senderId,
       recipientId: recipient.id,

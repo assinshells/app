@@ -13,7 +13,7 @@ import logger from "../config/logger.js";
  *   presence:alive:{instance} STRING  heartbeat інстансу, TTL = ALIVE_TTL_S
  *
  * Чому socketId -> кімната живе в Redis, а не в socket.data.currentRoom:
- * модерація (кік/бан) працює через io.fetchSockets(), а з Redis adapter це
+ * дії над чужими сокетами йдуть через io.fetchSockets(), а з Redis adapter це
  * RemoteSocket — його .data лише КОПІЯ, мутація не доходить до справжнього
  * сокета на іншому інстансі. Redis — єдине джерело істини про кімнату.
  *
@@ -113,28 +113,16 @@ export function createRoomPresence({
       }
     },
 
-    /**
-     * ownerInstanceId — інстанс, якому належить сокет. За замовчуванням це
-     * поточний інстанс; модерація, що переносить ЧУЖИЙ (RemoteSocket) сокет,
-     * передає власника явно (див. getOwnerInstance), інакше запис зник би
-     * разом з інстансом-викликачем, хоча сокет живий.
-     */
-    async join(room, socketId, user, ownerInstanceId = instanceId) {
+    async join(room, socketId, user) {
       await redis
         .multi()
-        .hSet(roomKey(room), socketId, JSON.stringify({ ...user, instanceId: ownerInstanceId }))
+        .hSet(roomKey(room), socketId, JSON.stringify({ ...user, instanceId }))
         .set(sockKey(socketId), room)
         .exec();
     },
 
     async leave(room, socketId) {
       await redis.multi().hDel(roomKey(room), socketId).del(sockKey(socketId)).exec();
-    },
-
-    /** instanceId власника запису сокета в кімнаті, або undefined. */
-    async getOwnerInstance(room, socketId) {
-      const raw = await redis.hGet(roomKey(room), socketId);
-      return (raw ? parseEntry(raw) : null)?.instanceId;
     },
 
     /** Кімната, у якій зараз сокет, або null. Єдине джерело істини (див. шапку). */

@@ -3,7 +3,7 @@ import { Smile, Image as ImageIcon, Send, X } from "lucide-react";
 import { DmTriggerButton } from "@features/dm";
 import { normalizeMessageText } from "@shared/lib/message.js";
 import { IMAGE_ACCEPT, prepareImage, revokePreview } from "@shared/lib/image.js";
-import { describeSendError, describeCooldownHint } from "@shared/lib/moderationMessages.js";
+import { describeSendError } from "@shared/lib/chatErrorMessages.js";
 
 const MAX_MESSAGE_LENGTH = 300;
 // Коли лишається стільки символів, показуємо число.
@@ -21,19 +21,11 @@ const COUNTER_THRESHOLD = 50;
  *
  * actionTarget — {login, color} останнього доданого ніка (null, якщо
  * ніків немає): для нього кнопка "три крапки" поруч із емодзі відкриває
- * меню дій (особисте, друзі, блокування, модерація); після будь-якої
- * дії нік прибирається з форми. Без ніка кнопка неактивна. activeRoom — кімната для модерації (кик/бан).
- *
- * cooldownMs — скільки мс залишилося до наступного дозволеного
- * відправлення (клієнтський rate-limit або серверний
- * RATE_LIMITED/MUTED, див. useChatSocket.js/useMessageCooldown.js).
- * Поки > 0, кнопка відправлення заблокована, а під полем вводу —
- * живий зворотний відлік замість мовчазного "повідомлення не пішло":
- * раніше ліміт перевірявся лише на сокеті, і користувач не розумів причину.
+ * меню дій (особисте, друзі, блокування); після будь-якої
+ * дії нік прибирається з форми. Без ніка кнопка неактивна.
  */
 export function ChatComposer({
   onSend,
-  cooldownMs = 0,
   targetNicknames = [],
   targetTimes = [],
   onRemoveNickname,
@@ -41,7 +33,6 @@ export function ChatComposer({
   onClearTargets,
   onRestoreTargets,
   actionTarget = null,
-  activeRoom,
   disabled = false,
   disabledReason,
   roomName,
@@ -70,16 +61,7 @@ export function ChatComposer({
   useEffect(() => () => revokePreview(imageRef.current), []);
 
   const hasTargets = targetNicknames.length > 0 || targetTimes.length > 0;
-  const cooldownActive = cooldownMs > 0;
   const nearLimit = MAX_MESSAGE_LENGTH - message.length <= COUNTER_THRESHOLD;
-
-  // Щойно кулдаун, який спровокував останню помилку
-  // (RATE_LIMITED/MUTED), минув — ця помилка вважається застарілою і
-  // більше не показується (без setState в ефекті: просто не
-  // використовуємо її при обчисленні hintText нижче, див. activeError).
-  const errorCooldownExpired =
-    sendError && (sendError.code === "RATE_LIMITED" || sendError.code === "MUTED") && cooldownMs <= 0;
-  const activeError = errorCooldownExpired ? null : sendError;
 
   const handleChange = (e) => {
     // Переноси рядків (у т.ч. з вставленого багаторядкового тексту)
@@ -149,7 +131,7 @@ export function ChatComposer({
     const text = normalizeMessageText(message).trim();
 
     // Повідомлення може складатися лише з картинки (без тексту).
-    if ((!text && !image) || sending || preparing || cooldownActive || disabled) return;
+    if ((!text && !image) || sending || preparing || disabled) return;
 
     const outgoingText = buildOutgoingText(text);
     const imageSnapshot = image;
@@ -188,8 +170,7 @@ export function ChatComposer({
           // користувач міг просто повторити відправлення. Зберігаємо сам
           // об'єкт помилки (не лише message) — у ньому code/details,
           // за якими describeSendError нижче підбирає зрозуміле
-          // формулювання і живий зворотний відлік замість технічного
-          // "Failed to send message".
+          // формулювання.
           setMessage(text);
           onRestoreTargets?.(targetsSnapshot);
           setSendError(err instanceof Error ? err : new Error(String(err)));
@@ -206,23 +187,12 @@ export function ChatComposer({
     setMessage((prev) => `${prev}${emoji}`);
   };
 
-  // Пріоритет підказки під полем вводу:
-  //  0. якщо композер вимкнено ЗОВНІ (roomBan — заблоковано саме в цій
-  //     кімнаті, див. useChatSocket.js/ChatLayout.jsx) — причина бану,
-  //     вона важливіша за будь-яку локальну помилку/кулдаун;
-  //  1. якщо є помилка останнього відправлення — зрозумілий текст за її
-  //     кодом (для RATE_LIMITED/MUTED секунди беруться з ЖИВОГО cooldownMs,
-  //     а не із зафіксованого в момент помилки числа — так відлік не
-  //     "завмирає");
-  //  2. якщо помилки немає, але кулдаун все ще триває (наприклад,
-  //     відправлення було заблоковано локальним лімітером ДО звернення
-  //     до сервера) — той самий живий відлік;
-  //  3. інакше — стандартна підказка.
+  // Підказка під полем: причина вимкнення ззовні, помилка картинки або
+  // помилка останнього відправлення.
   const hintText =
     (disabled && disabledReason) ||
     imageError ||
-    (activeError && (describeSendError(activeError.code, cooldownMs || activeError.details?.retryAfterMs) ?? activeError.message)) ||
-    (cooldownActive ? describeCooldownHint(cooldownMs) : null);
+    (sendError && (describeSendError(sendError.code) ?? sendError.message));
 
   return (
     <footer className="chat-input-section">
@@ -334,7 +304,6 @@ export function ChatComposer({
             {showActions && <DmTriggerButton
               login={actionTarget?.login}
               color={actionTarget?.color}
-              room={activeRoom}
               disabled={!actionTarget || disabled}
               dropup
               showHeader
@@ -434,14 +403,8 @@ export function ChatComposer({
             <button
               type="button"
               className="chat-send-btn"
-              disabled={(!message.trim() && !image) || sending || preparing || cooldownActive || disabled}
-              title={
-                disabled
-                  ? disabledReason || "Надсилання недоступне"
-                  : cooldownActive
-                  ? describeCooldownHint(cooldownMs)
-                  : "Надіслати повідомлення"
-              }
+              disabled={(!message.trim() && !image) || sending || preparing || disabled}
+              title={disabled ? disabledReason || "Надсилання недоступне" : "Надіслати повідомлення"}
               aria-label="Надіслати повідомлення"
               onClick={handleSend}
             >

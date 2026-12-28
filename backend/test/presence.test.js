@@ -85,19 +85,3 @@ test("updateStatus міняє лише status; для відсутнього с�
   await a.leave("r2", "s1");
   await a.stop();
 });
-
-test("join з явним власником зберігає запис живим, поки живий власник", { skip: skipRedis }, async () => {
-  const owner = make("inst-owner");
-  const caller = make("inst-caller");
-  await owner.start();
-  await caller.start();
-
-  // caller переносить сокет, що належить owner (сценарій модерації)
-  await caller.join("r1", "s-owned", user(30), "inst-owner");
-  assert.equal(await caller.getOwnerInstance("r1", "s-owned"), "inst-owner");
-
-  await caller.stop(); // впав інстанс-викликач
-  assert.equal(await owner.countUsers("r1"), 1);
-  await owner.leave("r1", "s-owned");
-  await owner.stop();
-});

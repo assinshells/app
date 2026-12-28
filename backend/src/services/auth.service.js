@@ -1,5 +1,4 @@
 import { UserRepository } from "../repositories/user.repository.js";
-import { ModeratorRoomRepository } from "../repositories/moderatorRoom.repository.js";
 import { TokenService } from "./token.service.js";
 import { AuthFlowService } from "./authFlow.service.js";
 import { OtpService } from "./otp.service.js";
@@ -12,7 +11,7 @@ import {
   AuthorizationException,
   ValidationException,
 } from "../exceptions/auth.exceptions.js";
-import { AUTH_ERRORS, ROLE_VALUES } from "../constants/auth.constants.js";
+import { AUTH_ERRORS } from "../constants/auth.constants.js";
 import { canReviewPhotos } from "../constants/gallery.constants.js";
 
 export const AuthService = {
@@ -168,21 +167,10 @@ export const AuthService = {
     return { success: true, maritalStatus: updated.marital_status };
   },
 
-  /**
-   * getMe — профіль поточного користувача, включно з роллю і (для
-   * модераторів) переліком кімнат, які він модерує. Викликається
-   * фронтом одразу після login/refresh, щоб знати, чи показувати пункт
-   * "Керувати роллю" в меню користувача (див. features/roles) —
-   * access-токен навмисно не несе роль (див. коментар у guards/role.guard.js).
-   */
+  /** getMe — профіль поточного користувача (викликається після login/refresh). */
   async getMe({ userId }) {
     const user = await UserRepository.findById(userId);
     if (!user) throw new NotFoundException();
-
-    const moderatorRooms =
-      user.role === ROLE_VALUES.MODERATOR
-        ? await ModeratorRoomRepository.listByUserId(user.id)
-        : [];
 
     return {
       user: {
@@ -199,7 +187,6 @@ export const AuthService = {
         about: user.about,
         maritalStatus: user.marital_status,
         role: user.role,
-        moderatorRooms,
         canReviewPhotos: canReviewPhotos(user),
       },
     };

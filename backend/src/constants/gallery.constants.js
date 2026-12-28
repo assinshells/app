@@ -44,14 +44,7 @@ export const GALLERY_PAGE = Object.freeze({
 // Пошук фото за ніком автора: найдовший запит, який має сенс (нік не довший).
 export const GALLERY_SEARCH_MAX_LENGTH = 32;
 
-/**
- * canReviewPhotos — чи може користувач перевіряти фото (бачити непройдені,
- * схвалювати, видаляти чужі). admin/superadmin — завжди; moderator — лише
- * з прапорцем can_review_photos (видається в "Керуванні роллю").
- * Приймає рядок користувача з БД (role, can_review_photos).
- */
+/** Перевіряти фото (схвалювати, видаляти чужі) можуть лише admin і superadmin. */
 export const canReviewPhotos = (user) =>
   Boolean(user) &&
-  (user.role === ROLE_VALUES.ADMIN ||
-    user.role === ROLE_VALUES.SUPERADMIN ||
-    (user.role === ROLE_VALUES.MODERATOR && user.can_review_photos === true));
+  (user.role === ROLE_VALUES.ADMIN || user.role === ROLE_VALUES.SUPERADMIN);
