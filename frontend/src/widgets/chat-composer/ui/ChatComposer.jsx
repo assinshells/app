@@ -45,6 +45,8 @@ export function ChatComposer({
   disabled = false,
   disabledReason,
   roomName,
+  placeholder,
+  showActions = true,
 }) {
   const [message, setMessage] = useState("");
   const [showEmoji, setShowEmoji] = useState(false);
@@ -329,7 +331,7 @@ export function ChatComposer({
 
             {/* Дії з обраним ніком (плюс) */}
 
-            <DmTriggerButton
+            {showActions && <DmTriggerButton
               login={actionTarget?.login}
               color={actionTarget?.color}
               room={activeRoom}
@@ -338,7 +340,7 @@ export function ChatComposer({
               showHeader
               buttonClassName="composer-tool-btn"
               onAction={(login) => onRemoveNickname?.(login)}
-            />
+            />}
 
             {/* Емодзі */}
 
@@ -425,7 +427,7 @@ export function ChatComposer({
                   ? disabledReason || "Надсилання недоступне в цій кімнаті"
                   : targetNicknames.length
                   ? `Повідомлення для ${targetNicknames.map((n) => `@${n}`).join(", ")}...`
-                  : `Повідомлення в «${roomName ?? "чат"}»…`
+                  : placeholder ?? `Повідомлення в «${roomName ?? "чат"}»…`
               }
             />
 
