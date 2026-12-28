@@ -1,3 +1,5 @@
+import { safeOn } from "./safeOn.js";
+import { BaseException } from "../exceptions/base.exception.js";
 import { PrivateMessageService } from "../services/privateMessage.service.js";
 import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
 import logger from "../config/logger.js";
@@ -36,7 +38,7 @@ export function registerDmSocket(io, socket) {
   // логіном), запитується при відкритті вкладки в DirectMessagesModal.
   // Аналог room:join для DM, тільки без побічних ефектів на presence —
   // відкрити діалог не означає "увійти" кудись, це просто читання історії.
-  socket.on(SOCKET_EVENTS.DM_OPEN, async (payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.DM_OPEN, async (payload, ack) => {
     const login = typeof payload === "string" ? payload : payload?.login;
 
     try {
@@ -52,6 +54,7 @@ export function registerDmSocket(io, socket) {
         ack({ success: true, login, messages, blocked });
       }
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(`dm:open не вдався для користувача ${socket.data.userId}: ${err.message}`);
       if (typeof ack === "function") {
         ack({ success: false, message: "Не вдалося відкрити діалог" });
@@ -60,7 +63,7 @@ export function registerDmSocket(io, socket) {
   });
 
   // dm:list — зведення по всіх діалогах (вертикальні вкладки в модалці).
-  socket.on(SOCKET_EVENTS.DM_LIST, async (_payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.DM_LIST, async (_payload, ack) => {
     try {
       const conversations = await PrivateMessageService.listConversations({
         userId: socket.data.userId,
@@ -69,6 +72,7 @@ export function registerDmSocket(io, socket) {
         ack({ success: true, conversations });
       }
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(`dm:list не вдався для користувача ${socket.data.userId}: ${err.message}`);
       if (typeof ack === "function") {
         ack({ success: false, message: "Не вдалося завантажити діалоги" });
@@ -80,7 +84,7 @@ export function registerDmSocket(io, socket) {
   // (див. коментар у privateMessage.service.js). Викликається клієнтом
   // без ack (fire-and-forget) — це фонова синхронізація стану, UI на
   // відповідь сервера не чекає.
-  socket.on(SOCKET_EVENTS.DM_READ, async (payload) => {
+  safeOn(socket, SOCKET_EVENTS.DM_READ, async (payload) => {
     const login = typeof payload === "string" ? payload : payload?.login;
     if (!login) return;
 
@@ -90,11 +94,12 @@ export function registerDmSocket(io, socket) {
         otherLogin: login,
       });
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(`dm:read не вдався для користувача ${socket.data.userId}: ${err.message}`);
     }
   });
 
-  socket.on(SOCKET_EVENTS.DM_SEND, async (payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.DM_SEND, async (payload, ack) => {
     const respond = (result) => {
       if (typeof ack === "function") {
         ack(result);
@@ -137,6 +142,7 @@ export function registerDmSocket(io, socket) {
 
       respond({ success: true });
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(
         `dm:send відхилено для користувача ${socket.data.userId}: ${err.message}`,
       );

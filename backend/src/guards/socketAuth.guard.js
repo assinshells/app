@@ -1,4 +1,4 @@
-import { TokenProvider } from "../providers/token.provider.js";
+import { TokenProvider, isCurrentVersion } from "../providers/token.provider.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { BanRepository } from "../repositories/ban.repository.js";
 
@@ -27,7 +27,9 @@ export const socketAuthGuard = async (socket, next) => {
 
     const payload = TokenProvider.verifyAccessToken(token);
     const user = await UserRepository.findById(payload.sub);
-    if (!user) return next(new Error("ACCESS_TOKEN_INVALID"));
+    if (!user || !isCurrentVersion(payload, user)) {
+      return next(new Error("ACCESS_TOKEN_INVALID"));
+    }
 
     const activeBan = await BanRepository.findActiveGlobal(user.id);
     if (activeBan) {
@@ -40,6 +42,7 @@ export const socketAuthGuard = async (socket, next) => {
     }
 
     socket.data.userId = user.id;
+    socket.data.tokenVersion = user.token_version;
     socket.data.login = user.login;
     socket.data.gender = user.gender;
     socket.data.color = user.color;

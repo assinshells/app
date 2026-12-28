@@ -37,6 +37,15 @@ redisClient.on('ready', () => {
   logger.info('Клієнт Redis готовий');
 });
 
+// Redis adapter Socket.IO викликає publish без catch: без цього збій Redis під
+// час будь-якої розсилки став би unhandledRejection і зупинив би процес.
+const publish = redisClient.publish.bind(redisClient);
+redisClient.publish = (...args) =>
+  publish(...args).catch((err) => {
+    logger.warn(`Redis publish не вдався: ${err.message}`);
+    return 0;
+  });
+
 const connectRedis = async () => {
   try {
     await redisClient.connect();

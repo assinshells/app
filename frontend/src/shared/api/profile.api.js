@@ -1,4 +1,6 @@
 import { apiClient } from "@shared/api/axios.js";
+import { chatSocket } from "@shared/api/socket.js";
+import { AuthSession } from "@shared/lib/authSession.js";
 
 /**
  * updateEmail / updateCity — точкове редагування полів "Personal
@@ -91,5 +93,16 @@ export const requestPasswordChange = () =>
  * @param {{ otpCode: string, password: string, confirmPassword: string }} dto
  * @returns {Promise<{ success: boolean }>}
  */
-export const confirmPasswordChange = (dto) =>
-  apiClient.post("/api/auth/password-change/confirm", dto).then((r) => r.data);
+export const confirmPasswordChange = async (dto) => {
+  AuthSession.setRotating(true);
+  try {
+    const { data } = await apiClient.post("/api/auth/password-change/confirm", dto);
+    AuthSession.setAccessToken(data.accessToken);
+    // Сервер уже розірвав старі сокети — підключаємось із новим токеном.
+    chatSocket.disconnect();
+    chatSocket.connect();
+    return data;
+  } finally {
+    AuthSession.setRotating(false);
+  }
+};

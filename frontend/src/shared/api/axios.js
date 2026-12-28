@@ -2,11 +2,9 @@ import axios from "axios";
 import { AuthSession } from "@shared/lib/authSession.js";
 import { getCsrfToken } from "@shared/lib/csrf.js";
 
-const apiUrl = import.meta.env.VITE_API_URL;
-
-if (!apiUrl) {
-  console.error("[axios] VITE_API_URL не задано. Запити до API не працюватимуть.");
-}
+// Порожньо = той самий origin (production за nginx). Шляхи запитів уже
+// починаються з /api, тому такий суфікс у базовому URL відкидається.
+const apiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/api\/?$/, "");
 
 // withCredentials — обов'язковий: refreshToken/csrfToken живуть у cookie,
 // без цього прапорця браузер не надішле і не прийме їх у кросс-origin

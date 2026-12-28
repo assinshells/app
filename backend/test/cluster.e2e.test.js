@@ -124,7 +124,7 @@ test("два інстанси: автоміграція, /ready, спільни�
   const [s1, s2] = await Promise.all([startServer(p1, url), startServer(p2, url)]);
 
   const versions = (await db.pool.query("SELECT version FROM schema_migrations")).rows;
-  assert.deepEqual(versions.map((r) => r.version), ["0000_baseline", "0001_message_refs"]);
+  assert.deepEqual(versions.map((r) => r.version), ["0000_baseline", "0001_message_refs", "0002_user_token_version"]);
 
   const ready = await (await fetch(`http://127.0.0.1:${p1}/ready`)).json();
   assert.deepEqual(ready.checks, { postgres: "ok", redis: "ok" });

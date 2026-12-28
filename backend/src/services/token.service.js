@@ -1,4 +1,6 @@
 import { TokenProvider } from "../providers/token.provider.js";
+import { UserRepository } from "../repositories/user.repository.js";
+import { isCurrentVersion } from "../providers/token.provider.js";
 import { TokenRepository } from "../repositories/token.repository.js";
 import { RefreshTokenInvalidException } from "../exceptions/auth.exceptions.js";
 
@@ -9,9 +11,9 @@ export const TokenService = {
    * було відкликати. CSRF-токен видається разом із парою і ротується
    * синхронно з refresh-токеном (див. cookie.provider.js).
    */
-  async issueTokenPair(userId) {
-    const accessToken = TokenProvider.signAccessToken(userId);
-    const { token: refreshToken, jti } = TokenProvider.signRefreshToken(userId);
+  async issueTokenPair(userId, tokenVersion = 0) {
+    const accessToken = TokenProvider.signAccessToken(userId, tokenVersion);
+    const { token: refreshToken, jti } = TokenProvider.signRefreshToken(userId, tokenVersion);
     const csrfToken = TokenProvider.generateCsrfToken();
     await TokenRepository.saveRefreshToken(jti, userId);
     return { accessToken, refreshToken, csrfToken };
@@ -38,7 +40,12 @@ export const TokenService = {
     }
 
     await TokenRepository.deleteRefreshToken(payload.jti);
-    return this.issueTokenPair(payload.sub);
+
+    const user = await UserRepository.findById(payload.sub);
+    if (!user || !isCurrentVersion(payload, user)) {
+      throw new RefreshTokenInvalidException();
+    }
+    return this.issueTokenPair(payload.sub, user.token_version);
   },
 
   /**

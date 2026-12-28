@@ -46,15 +46,21 @@ const logger = winston.createLogger({
     new winston.transports.Console({
       format: consoleFormat,
     }),
-    new winston.transports.File({
-      filename: path.join(logsDir, 'error.log'),
-      level: 'error',
-      format: fileFormat,
-    }),
-    new winston.transports.File({
-      filename: path.join(logsDir, 'combined.log'),
-      format: fileFormat,
-    }),
+    // У production логи йдуть лише в stdout (їх збирає Docker): процес працює
+    // від non-root і не може створювати каталоги в /app.
+    ...(process.env.NODE_ENV === 'production'
+      ? []
+      : [
+          new winston.transports.File({
+            filename: path.join(logsDir, 'error.log'),
+            level: 'error',
+            format: fileFormat,
+          }),
+          new winston.transports.File({
+            filename: path.join(logsDir, 'combined.log'),
+            format: fileFormat,
+          }),
+        ]),
   ],
 });
 

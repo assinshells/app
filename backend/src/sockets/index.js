@@ -4,6 +4,7 @@ import { registerDmSocket } from "./dm.socket.js";
 import { registerBlockSocket } from "./block.socket.js";
 import { registerFriendSocket } from "./friend.socket.js";
 import { singleSessionGuard } from "./singleSession.js";
+import { UserRepository } from "../repositories/user.repository.js";
 import logger from "../config/logger.js";
 
 export function initSockets(io) {
@@ -25,6 +26,14 @@ export function initSockets(io) {
     // Той самий принцип, той самий персональний канал — див.
     // friend.socket.js.
     registerFriendSocket(io, socket);
+
+    // Пароль могли змінити між handshake і вступом у персональний канал:
+    // тоді відкликання цей сокет ще не бачило.
+    UserRepository.findById(socket.data.userId)
+      .then((user) => {
+        if (user?.token_version !== socket.data.tokenVersion) socket.disconnect(true);
+      })
+      .catch((err) => logger.warn(`Перевірка версії сесії: ${err.message}`));
 
     socket.on("disconnect", (reason) => {
       logger.debug(`Сокет відключено: user=${socket.data.userId} reason=${reason}`);

@@ -58,7 +58,7 @@ export const AuthService = {
 
     const passwordHash = await PasswordProvider.hash(password);
     await UserRepository.updatePassword(userId, passwordHash);
-    return { success: true };
+    return { userId };
   },
 
   /**
@@ -87,8 +87,9 @@ export const AuthService = {
     await OtpService.invalidateOtp(userId);
 
     const passwordHash = await PasswordProvider.hash(password);
-    await UserRepository.updatePassword(userId, passwordHash);
-    return { success: true };
+    const version = await UserRepository.updatePassword(userId, passwordHash);
+    // Поточний пристрій лишається в акаунті з новою парою токенів.
+    return TokenService.issueTokenPair(userId, version);
   },
 
   async refreshTokens({ refreshToken }) {

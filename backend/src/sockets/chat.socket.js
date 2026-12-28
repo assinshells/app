@@ -1,3 +1,5 @@
+import { safeOn } from "./safeOn.js";
+import { BaseException } from "../exceptions/base.exception.js";
 import { MessageService } from "../services/message.service.js";
 import { DEFAULT_ROOM, SOCKET_EVENTS, isValidRoom } from "../constants/chat.constants.js";
 import { STATUS_OPTIONS, COLOR_OPTIONS } from "../constants/auth.constants.js";
@@ -186,7 +188,7 @@ export function registerChatSocket(io, socket) {
   // запитує room:join одразу після connect (див. useChatSocket на
   // фронтенді). Так presence-реєстр завжди відображає реальний намір
   // клієнта, а не серверне припущення про те, в якій кімнаті він "повинен" бути.
-  socket.on(SOCKET_EVENTS.ROOM_JOIN, async (payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.ROOM_JOIN, async (payload, ack) => {
     const room = typeof payload === "string" ? payload : payload?.room;
 
     try {
@@ -203,6 +205,7 @@ export function registerChatSocket(io, socket) {
         broadcastSystemEvent(io, scopeRoom, eventPayload);
       }
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(
         `room:join не вдався для користувача ${socket.data.userId}: ${err.message}`,
       );
@@ -223,7 +226,7 @@ export function registerChatSocket(io, socket) {
     }
   });
 
-  socket.on(SOCKET_EVENTS.MESSAGE_SEND, async (payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.MESSAGE_SEND, async (payload, ack) => {
     const respond = (result) => {
       if (typeof ack === "function") {
         ack(result);
@@ -321,6 +324,7 @@ export function registerChatSocket(io, socket) {
         text: message.text,
       });
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(
         `message:send відхилено для користувача ${socket.data.userId}: ${err.message}`,
       );
@@ -343,7 +347,7 @@ export function registerChatSocket(io, socket) {
   // цю кімнату — тому персистимо в БД (AuthService.updateStatus, той
   // самий шлях, що й REST PATCH /api/auth/status) І точково оновлюємо
   // presence-запис поточної кімнати цього сокета.
-  socket.on(SOCKET_EVENTS.STATUS_UPDATE, async (payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.STATUS_UPDATE, async (payload, ack) => {
     const status = typeof payload === "string" ? payload : payload?.status;
     const respond = (result) => {
       if (typeof ack === "function") ack(result);
@@ -368,6 +372,7 @@ export function registerChatSocket(io, socket) {
 
       respond({ success: true, status });
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(
         `status:update не вдався для користувача ${socket.data.userId}: ${err.message}`,
       );
@@ -384,7 +389,7 @@ export function registerChatSocket(io, socket) {
   // береться із socket.data.color (виставляється один раз при
   // підключенні, див. guards/socketAuth.guard.js) — тому без цього
   // обробника новий колір діяв би лише після перепідключення.
-  socket.on(SOCKET_EVENTS.COLOR_UPDATE, async (payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.COLOR_UPDATE, async (payload, ack) => {
     const color = typeof payload === "string" ? payload : payload?.color;
     const respond = (result) => {
       if (typeof ack === "function") ack(result);
@@ -403,6 +408,7 @@ export function registerChatSocket(io, socket) {
       socket.data.color = color;
       respond({ success: true, color });
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(
         `color:update не вдався для користувача ${socket.data.userId}: ${err.message}`,
       );
@@ -416,7 +422,7 @@ export function registerChatSocket(io, socket) {
 
   // textStyle:update — жирний/курсивний текст ("Зовнішній вигляд"),
   // той самий принцип, що й color:update: БД + socket.data.
-  socket.on(SOCKET_EVENTS.TEXT_STYLE_UPDATE, async (payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.TEXT_STYLE_UPDATE, async (payload, ack) => {
     const respond = (result) => {
       if (typeof ack === "function") ack(result);
     };
@@ -445,6 +451,7 @@ export function registerChatSocket(io, socket) {
       socket.data.italic = result.italic;
       respond({ success: true, bold: result.bold, italic: result.italic });
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(
         `textStyle:update не вдався для користувача ${socket.data.userId}: ${err.message}`,
       );

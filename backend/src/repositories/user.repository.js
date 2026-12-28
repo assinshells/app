@@ -3,7 +3,7 @@ import { pool } from "../config/database.js";
 export const UserRepository = {
   async findByLogin(login) {
     const { rows } = await pool.query(
-      "SELECT id, login, email, password_hash, gender, color, status, role, can_review_photos, city, display_name, about, marital_status FROM users WHERE login = $1",
+      "SELECT id, login, email, password_hash, gender, color, status, role, can_review_photos, city, display_name, about, marital_status, token_version FROM users WHERE login = $1",
       [login],
     );
     return rows[0] ?? null;
@@ -11,7 +11,7 @@ export const UserRepository = {
 
   async findByEmail(email) {
     const { rows } = await pool.query(
-      "SELECT id, login, email, password_hash, gender, color, status, role, city, display_name, about, marital_status FROM users WHERE email = $1",
+      "SELECT id, login, email, password_hash, gender, color, status, role, city, display_name, about, marital_status, token_version FROM users WHERE email = $1",
       [email],
     );
     return rows[0] ?? null;
@@ -19,7 +19,7 @@ export const UserRepository = {
 
   async findById(id) {
     const { rows } = await pool.query(
-      "SELECT id, login, email, password_hash, gender, color, text_bold, text_italic, status, role, can_review_photos, city, display_name, about, marital_status FROM users WHERE id = $1",
+      "SELECT id, login, email, password_hash, gender, color, text_bold, text_italic, status, role, can_review_photos, city, display_name, about, marital_status, token_version FROM users WHERE id = $1",
       [id],
     );
     return rows[0] ?? null;
@@ -97,10 +97,11 @@ export const UserRepository = {
   },
 
   async updatePassword(id, passwordHash) {
-    await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2", [
-      passwordHash,
-      id,
-    ]);
+    const { rows } = await pool.query(
+      "UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2 RETURNING token_version",
+      [passwordHash, id],
+    );
+    return rows[0]?.token_version;
   },
   async updateGender(id, gender) {
     const { rows } = await pool.query(

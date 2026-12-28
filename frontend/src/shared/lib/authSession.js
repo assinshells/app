@@ -10,8 +10,15 @@
  * cookie, і сесія відновиться без участі localStorage.
  */
 let accessToken = null;
+let rotating = false;
 
 export const AuthSession = {
+  // true, поки ця вкладка сама змінює пароль і чекає на нові токени.
+  isRotating: () => rotating,
+  setRotating(value) {
+    rotating = value;
+  },
+
   getAccessToken() {
     return accessToken;
   },

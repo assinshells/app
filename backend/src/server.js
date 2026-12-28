@@ -32,7 +32,10 @@ initSockets(io);
 // вплинути на вже підключені сокети жертви, а не лише "заднім числом".
 app.set("io", io);
 
-const shutdown = async (signal) => {
+let shuttingDown = false;
+const shutdown = async (signal, exitCode = 0) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
   logger.info(`Отримано ${signal}. Починаємо штатне завершення роботи...`);
 
   const forceExitTimer = setTimeout(() => {
@@ -61,7 +64,7 @@ const shutdown = async (signal) => {
 
     logger.info("Штатне завершення роботи завершено");
     clearTimeout(forceExitTimer);
-    process.exit(0);
+    process.exit(exitCode);
   } catch (err) {
     logger.error(`Помилка під час завершення роботи: ${err.message}`);
     process.exit(1);
@@ -73,12 +76,12 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 process.on("unhandledRejection", (reason) => {
   logger.error(`Необроблене відхилення: ${String(reason)}`);
-  shutdown("unhandledRejection");
+  shutdown("unhandledRejection", 1);
 });
 
 process.on("uncaughtException", (err) => {
   logger.error(`Необроблений виняток: ${err.message}`, { stack: err.stack });
-  shutdown("uncaughtException");
+  shutdown("uncaughtException", 1);
 });
 
 const start = async () => {

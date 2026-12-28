@@ -247,4 +247,6 @@ export const SOCKET_EVENTS = Object.freeze({
   // акаунта витісняє старі — див. sockets/singleSession.js. Старий
   // сокет отримує цю подію безпосередньо перед серверним розривом.
   SESSION_REPLACED: "session:replaced",
+  // Пароль змінено — усі сесії акаунта відкликано.
+  SESSION_REVOKED: "session:revoked",
 });

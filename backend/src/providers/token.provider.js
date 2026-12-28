@@ -12,15 +12,15 @@ import { authConfig } from "../config/auth.config.js";
  * було б анулювати до завершення терміну дії.
  */
 export const TokenProvider = {
-  signAccessToken(userId) {
-    return jwt.sign({ sub: userId, type: "access" }, authConfig.jwt.accessToken.secret, {
+  signAccessToken(userId, ver = 0) {
+    return jwt.sign({ sub: userId, type: "access", ver }, authConfig.jwt.accessToken.secret, {
       expiresIn: authConfig.jwt.accessToken.expiresIn,
     });
   },
 
-  signRefreshToken(userId, jti = crypto.randomUUID()) {
+  signRefreshToken(userId, ver = 0, jti = crypto.randomUUID()) {
     const token = jwt.sign(
-      { sub: userId, type: "refresh", jti },
+      { sub: userId, type: "refresh", ver, jti },
       authConfig.jwt.refreshToken.secret,
       { expiresIn: authConfig.jwt.refreshToken.expiresIn },
     );
@@ -42,3 +42,7 @@ export const TokenProvider = {
     return crypto.randomBytes(32).toString("hex");
   },
 };
+
+/** Токен чинний, лише якщо його версія збігається з users.token_version. */
+export const isCurrentVersion = (payload, user) =>
+  (payload.ver ?? 0) === (user.token_version ?? 0);

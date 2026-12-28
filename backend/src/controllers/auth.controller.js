@@ -34,6 +34,7 @@ import {
   validateUpdateMaritalStatusRequest,
   validateProfileLoginParam,
 } from "../validators/auth.validator.js";
+import { revokeSockets } from "../sockets/revokeSessions.js";
 import { CookieProvider } from "../providers/cookie.provider.js";
 import {
   HTTP_STATUS,
@@ -167,8 +168,9 @@ export const AuthController = {
     try {
       validateResetPasswordRequest(req.body);
       const dto = toResetPasswordDto(req.body);
-      const result = await AuthService.resetPassword(dto);
-      res.status(HTTP_STATUS.OK).json({ success: true, ...result });
+      const { userId } = await AuthService.resetPassword(dto);
+      revokeSockets(req.app.get("io"), userId);
+      res.status(HTTP_STATUS.OK).json({ success: true });
     } catch (err) {
       next(err);
     }
@@ -191,12 +193,15 @@ export const AuthController = {
     try {
       validateConfirmPasswordChangeRequest(req.body);
       const dto = toConfirmPasswordChangeDto(req.body);
-      const result = await AuthService.confirmPasswordChange({
-        userId: req.userId,
-        otpCode: dto.otpCode,
-        password: dto.password,
-      });
-      res.status(HTTP_STATUS.OK).json({ success: true, ...result });
+      const { accessToken, refreshToken, csrfToken } =
+        await AuthService.confirmPasswordChange({
+          userId: req.userId,
+          otpCode: dto.otpCode,
+          password: dto.password,
+        });
+      revokeSockets(req.app.get("io"), req.userId);
+      CookieProvider.setAuthCookies(res, { refreshToken, csrfToken });
+      res.status(HTTP_STATUS.OK).json({ success: true, accessToken, csrfToken });
     } catch (err) {
       next(err);
     }

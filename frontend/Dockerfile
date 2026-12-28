@@ -13,7 +13,7 @@ WORKDIR /app
 # не матиме ефекту. Значення за замовчуванням — відносні шляхи: nginx
 # (див. nginx.conf) проксує /api/ і /socket.io/ до backend на тому ж
 # origin, тому зібраному застосунку не потрібна абсолютна URL у продакшні.
-ARG VITE_API_URL=/api
+ARG VITE_API_URL=
 ARG VITE_SOCKET_URL=
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_SOCKET_URL=$VITE_SOCKET_URL

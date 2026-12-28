@@ -69,7 +69,7 @@ export const createAuthFlowService = ({
         throw new AuthenticationException(AUTH_ERRORS.LOGIN_TAKEN_WRONG_PASSWORD);
       }
       await counters.reset(failKey);
-      const pair = await tokens.issueTokenPair(user.id);
+      const pair = await tokens.issueTokenPair(user.id, user.token_version);
       return { status: LOGIN_STATUS.AUTHENTICATED, ...pair };
     }
 

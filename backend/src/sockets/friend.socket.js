@@ -1,3 +1,5 @@
+import { safeOn } from "./safeOn.js";
+import { BaseException } from "../exceptions/base.exception.js";
 import { FriendService } from "../services/friend.service.js";
 import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
 import logger from "../config/logger.js";
@@ -14,13 +16,14 @@ import logger from "../config/logger.js";
  * користувача).
  */
 export function registerFriendSocket(io, socket) {
-  socket.on(SOCKET_EVENTS.FRIEND_LIST, async (_payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.FRIEND_LIST, async (_payload, ack) => {
     try {
       const friends = await FriendService.listFriends({ ownerId: socket.data.userId });
       if (typeof ack === "function") {
         ack({ success: true, friends });
       }
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(`friend:list не вдався для користувача ${socket.data.userId}: ${err.message}`);
       if (typeof ack === "function") {
         ack({ success: false, message: "Не вдалося завантажити список друзів" });
@@ -28,7 +31,7 @@ export function registerFriendSocket(io, socket) {
     }
   });
 
-  socket.on(SOCKET_EVENTS.FRIEND_ADD, async (payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.FRIEND_ADD, async (payload, ack) => {
     const targetLogin = typeof payload === "string" ? payload : payload?.login;
 
     try {
@@ -48,6 +51,7 @@ export function registerFriendSocket(io, socket) {
         ack({ success: true, login: resolvedLogin, friends });
       }
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(`friend:add відхилено для користувача ${socket.data.userId}: ${err.message}`);
       if (typeof ack === "function") {
         ack({ success: false, code: err.code, message: err.message });
@@ -55,7 +59,7 @@ export function registerFriendSocket(io, socket) {
     }
   });
 
-  socket.on(SOCKET_EVENTS.FRIEND_REMOVE, async (payload, ack) => {
+  safeOn(socket, SOCKET_EVENTS.FRIEND_REMOVE, async (payload, ack) => {
     const targetLogin = typeof payload === "string" ? payload : payload?.login;
 
     try {
@@ -72,6 +76,7 @@ export function registerFriendSocket(io, socket) {
         ack({ success: true, login: resolvedLogin, friends });
       }
     } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
       logger.warn(`friend:remove відхилено для користувача ${socket.data.userId}: ${err.message}`);
       if (typeof ack === "function") {
         ack({ success: false, code: err.code, message: err.message });

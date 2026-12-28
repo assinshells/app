@@ -1,0 +1,7 @@
+# TLS-термінація. Для справжнього домену (DOMAIN=chat.example.com) Caddy сам
+# отримує сертифікат; для localhost видає локальний самопідписаний.
+{$DOMAIN:localhost} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy frontend:80
+}
