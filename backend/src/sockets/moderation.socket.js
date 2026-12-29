@@ -4,6 +4,7 @@ import { broadcastRoomUsers, broadcastRoomsState } from "./broadcast.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { RoomBanRepository } from "../repositories/roomBan.repository.js";
 import { dmChannel } from "../constants/chat.constants.js";
+import { Toxicity } from "../services/toxicity.js";
 import * as rules from "../services/moderation.rules.js";
 
 export const getLocks = async (userId) =>
@@ -14,7 +15,7 @@ export const getLocks = async (userId) =>
  * Перехід у «Бєспрєдєл» клієнт робить звичайним room:join; навіть якщо не
  * зробить — повідомлень закритої кімнати він уже не отримує.
  */
-async function evict(io, userId, locks) {
+export async function evict(io, userId, locks) {
   for (const s of await io.in(dmChannel(userId)).fetchSockets()) {
     const room = await RoomPresence.getSocketRoom(s.id);
     if (!room || !rules.lockFor(locks, room)) continue;
@@ -58,6 +59,8 @@ export function registerModerationSocket(io, socket) {
       permanent,
       issuedBy: actor.id,
     });
+    // Модератор забанив сам — лічильник попереджень починається з нуля.
+    await Toxicity.resetStrikes(target.id);
     const locks = await getLocks(target.id);
     await evict(io, target.id, locks);
     io.to(dmChannel(target.id)).emit("mod:locks", { locks, banned: { room, permanent } });

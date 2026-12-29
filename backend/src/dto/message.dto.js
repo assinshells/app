@@ -29,5 +29,5 @@ export const toMessageDto = (row) => ({
   color: row.author_color ?? row.color ?? DEFAULT_COLOR,
   bold: Boolean(row.author_bold ?? row.bold),
   italic: Boolean(row.author_italic ?? row.italic),
-  isBot: (row.author_login ?? row.author) === QUIZ_BOT_LOGIN,
+  isBot: Boolean(row.author_bot || row.isBot) || (row.author_login ?? row.author) === QUIZ_BOT_LOGIN,
 });

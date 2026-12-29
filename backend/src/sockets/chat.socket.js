@@ -5,36 +5,15 @@ import { MessageService } from "../services/message.service.js";
 import { DEFAULT_ROOM, SOCKET_EVENTS, isValidRoom } from "../constants/chat.constants.js";
 import { STATUS_OPTIONS, COLOR_OPTIONS } from "../constants/auth.constants.js";
 import { RoomPresence } from "./presence.js";
-import { broadcastRoomUsers, broadcastRoomsState } from "./broadcast.js";
+import { broadcastRoomUsers, broadcastRoomsState, broadcastSystemEvent } from "./broadcast.js";
+import { assertClean } from "./toxicity.socket.js";
+import { handleFilterCommand } from "./filterCommands.js";
 import { AuthService } from "../services/auth.service.js";
 import { QuizService } from "../services/quiz.service.js";
 import { wasReplaced } from "./singleSession.js";
 import { getLocks } from "./moderation.socket.js";
 import { PRISON_ROOM, lockFor } from "../services/moderation.rules.js";
 import logger from "../config/logger.js";
-
-/**
- * broadcastSystemEvent — розсилає системне повідомлення (вхід/перехід/
- * вихід) учасникам КОНКРЕТНОЇ Socket.IO room через io.to(scopeRoom) —
- * не глобально. scopeRoom — це КОМУ видно ефект (хто повинен побачити
- * рядок у своїй стрічці), а payload.room — це НАЗВА кімнати, згадана в
- * тексті повідомлення; для події 'switch' вони РІЗНІ: розсилається в
- * СТАРУ кімнату (scopeRoom), а текст називає НОВУ (payload.room), див.
- * joinRoom нижче. gender потрібен фронтенду, щоб обрати форму дієслова
- * (див. shared/lib/systemMessage.js).
- */
-function broadcastSystemEvent(io, scopeRoom, { event, login, gender, color, room }) {
-  io.to(scopeRoom).emit(SOCKET_EVENTS.SYSTEM_EVENT, {
-    id: `sys-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    type: "system",
-    event,
-    login,
-    gender,
-    color,
-    room,
-    timestamp: Date.now(),
-  });
-}
 
 /**
  * joinRoom — переводить socket з поточної кімнати (якщо є) у цільову:
@@ -196,6 +175,10 @@ export function registerChatSocket(io, socket) {
     }
 
     try {
+      if (await handleFilterCommand(socket, { room, text })) return respond({ success: true });
+      // Фільтр ДО антиспаму: інакше повтор того самого мату відсіявся б як
+      // дублікат і не отримав би Strike.
+      await assertClean(io, socket, { room, text, refs: payload?.refs });
       await AntiSpam.assertAllowed({ userId: socket.data.userId, scope: room, text });
 
       const message = await MessageService.sendMessage({

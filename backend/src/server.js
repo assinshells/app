@@ -11,6 +11,7 @@ import { RoomPresence } from "./sockets/presence.js";
 import { createSocketServer } from "./config/socket.js";
 import { initSockets } from "./sockets/index.js";
 import { ensureSuperadmin } from "./services/superadminBootstrap.service.js";
+import { ensureModBot } from "./services/modBot.service.js";
 import { ensureQuizBot } from "./services/quizBootstrap.service.js";
 
 try {
@@ -94,6 +95,7 @@ const start = async () => {
     await RoomPresence.start();
     await ensureSuperadmin();
     await ensureQuizBot();
+    await ensureModBot();
     httpServer.listen(PORT, () => {
       logger.info(`Сервер запущено на порту ${PORT} [${process.env.NODE_ENV}]`);
     });

@@ -21,7 +21,7 @@ const validRefs = (idsParam, roomParam) => `
 const SELECT_WITH_AUTHOR = `
   SELECT m.id, m.text, m.created_at, m.author_id, m.room, m.image_id,
          u.login AS author_login, u.color AS author_color,
-         u.text_bold AS author_bold, u.text_italic AS author_italic,
+         u.bot_key AS author_bot, u.text_bold AS author_bold, u.text_italic AS author_italic,
          ${REFS_JSON}
   FROM messages m
   JOIN users u ON u.id = m.author_id

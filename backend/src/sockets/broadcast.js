@@ -25,3 +25,26 @@ export async function broadcastRoomsState(io) {
     logger.warn(`broadcastRoomsState не вдався: ${err.message}`);
   }
 }
+
+/**
+ * broadcastSystemEvent — розсилає системне повідомлення (вхід/перехід/
+ * вихід) учасникам КОНКРЕТНОЇ Socket.IO room через io.to(scopeRoom) —
+ * не глобально. scopeRoom — це КОМУ видно ефект (хто повинен побачити
+ * рядок у своїй стрічці), а payload.room — це НАЗВА кімнати, згадана в
+ * тексті повідомлення; для події 'switch' вони РІЗНІ: розсилається в
+ * СТАРУ кімнату (scopeRoom), а текст називає НОВУ (payload.room), див.
+ * joinRoom нижче. gender потрібен фронтенду, щоб обрати форму дієслова
+ * (див. shared/lib/systemMessage.js).
+ */
+export function broadcastSystemEvent(io, scopeRoom, { event, login, gender, color, room }) {
+  io.to(scopeRoom).emit(SOCKET_EVENTS.SYSTEM_EVENT, {
+    id: `sys-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    type: "system",
+    event,
+    login,
+    gender,
+    color,
+    room,
+    timestamp: Date.now(),
+  });
+}
