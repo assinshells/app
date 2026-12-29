@@ -1,3 +1,5 @@
+import { Lock } from "lucide-react";
+import { useModerationStore } from "@features/moderation/model/useModerationStore.js";
 import { AppScrollbar } from "@shared/ui/scrollbar";
 import { ROOMS } from "@features/chat/constants/rooms.constants.js";
 
@@ -14,6 +16,10 @@ const CITY_ROOMS = ROOMS.filter((room) => !THEMATIC_ROOM_IDS.includes(room.id));
  * RoomsPanel — список кімнат у правій панелі (SidePanel, режим "rooms"). Біля кожної кімнати — кількість людей онлайн.
  */
 export function RoomsPanel({ activeRoom, roomCounts, onSelectRoom }) {
+  const locks = useModerationStore((s) => s.locks);
+  const isLocked = (id) =>
+    id !== "bespredel" && (locks.confinedUntil !== null || locks.rooms.includes(id));
+
   const renderRoom = (room) => (
     <button
       key={room.id}
@@ -26,6 +32,7 @@ export function RoomsPanel({ activeRoom, roomCounts, onSelectRoom }) {
         #
       </span>
       <span className="room-item-name">{room.name}</span>
+      {isLocked(room.id) && <Lock size={14} aria-label="Кімната закрита" />}
       <span className="room-item-count">{roomCounts?.[room.id] ?? 0}</span>
     </button>
   );

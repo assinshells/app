@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Plus } from "lucide-react";
 
+import { ModerationMenuItems } from "@features/moderation/ui/ModerationMenuItems.jsx";
 import { useDmStore } from "@features/dm/model/useDmStore.js";
 import { useBlockStore } from "@features/block/model/useBlockStore.js";
 import { useFriendStore } from "@features/friends/model/useFriendStore.js";
@@ -162,6 +163,7 @@ export function DmTriggerButton({
         >
           {isBlocked ? "Розблокувати" : "Заблокувати"}
         </a>
+        <ModerationMenuItems login={login} onDone={finish} />
 
       </div>
     </div>

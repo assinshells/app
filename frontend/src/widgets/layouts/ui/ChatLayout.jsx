@@ -10,6 +10,7 @@ import {
   updateColor as updateColorRest,
   updateTextStyle as updateTextStyleRest,
 } from "@shared/api/profile.api.js";
+import { useModerationStore } from "@features/moderation/model/useModerationStore.js";
 import { useChatSocket } from "@features/chat";
 import { useDmStore, DmToast } from "@features/dm";
 import { useBlockStore, BlockConfirmModal } from "@features/block";
@@ -34,6 +35,9 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
   useEffect(() => {
     useDmStore.getState().setCurrentUser(login);
   }, [login]);
+
+  const notice = useModerationStore((s) => s.notice);
+  const dismissNotice = useModerationStore((s) => s.dismiss);
 
   const {
     activeRoom,
@@ -318,6 +322,15 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
           {!connected && (
             <div className="chat-offline" role="status">Підключення…</div>
           )}
+          {notice && (
+            <div className="alert alert-warning m-2" role="alert">
+              {notice}
+              <button type="button" className="close" aria-label="Закрити" onClick={dismissNotice}>
+                ×
+              </button>
+            </div>
+          )}
+
           {joinError && (
             <div className="alert alert-warning m-2 mb-0 py-2 px-4 text-[0.875em] flex items-center justify-between">
               <span>

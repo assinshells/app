@@ -8,6 +8,8 @@ import { broadcastRoomUsers, broadcastRoomsState } from "./broadcast.js";
 import { AuthService } from "../services/auth.service.js";
 import { QuizService } from "../services/quiz.service.js";
 import { wasReplaced } from "./singleSession.js";
+import { getLocks } from "./moderation.socket.js";
+import { PRISON_ROOM, lockFor } from "../services/moderation.rules.js";
 import logger from "../config/logger.js";
 
 /**
@@ -51,7 +53,11 @@ function broadcastSystemEvent(io, scopeRoom, { event, login, gender, color, room
  * зникало).
  */
 async function joinRoom(io, socket, requestedRoom) {
-  const targetRoom = isValidRoom(requestedRoom) ? requestedRoom : DEFAULT_ROOM;
+  const wantedRoom = isValidRoom(requestedRoom) ? requestedRoom : DEFAULT_ROOM;
+  // Єдина точка входу в кімнати — тут і перевіряються бани.
+  const locks = await getLocks(socket.data.userId);
+  const blocked = lockFor(locks, wantedRoom);
+  const targetRoom = blocked ? PRISON_ROOM : wantedRoom;
 
   const previousRoom = await RoomPresence.getSocketRoom(socket.id);
   const systemEvents = [];
@@ -119,6 +125,8 @@ async function joinRoom(io, socket, requestedRoom) {
   return {
     snapshot: {
       room: targetRoom,
+      locks,
+      blocked,
       messages,
       users,
       count: users.length,

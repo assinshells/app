@@ -3,6 +3,7 @@ import { registerChatSocket } from "./chat.socket.js";
 import { registerDmSocket } from "./dm.socket.js";
 import { registerBlockSocket } from "./block.socket.js";
 import { registerFriendSocket } from "./friend.socket.js";
+import { registerModerationSocket } from "./moderation.socket.js";
 import { singleSessionGuard } from "./singleSession.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import logger from "../config/logger.js";
@@ -26,6 +27,7 @@ export function initSockets(io) {
     // Той самий принцип, той самий персональний канал — див.
     // friend.socket.js.
     registerFriendSocket(io, socket);
+    registerModerationSocket(io, socket);
 
     // Пароль могли змінити між handshake і вступом у персональний канал:
     // тоді відкликання цей сокет ще не бачило.

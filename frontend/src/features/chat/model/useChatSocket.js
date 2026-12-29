@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatSocket } from "@shared/api/socket.js";
 import { DEFAULT_ROOM } from "@features/chat/constants/rooms.constants.js";
+import { useModerationStore } from "@features/moderation/model/useModerationStore.js";
+import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
 import { Storage } from "@shared/lib/storage.js";
 
 const MESSAGE_NEW = "message:new";
@@ -63,6 +65,11 @@ export function useChatSocket({ enabled, initialRoom }) {
   // Єдина точка обробки результату room:join (при connect і switchRoom).
   const applyJoinOutcome = useCallback((result) => {
     if (result?.success) {
+      // Сервер міг перенаправити в «Бєспрєдєл».
+      activeRoomRef.current = result.room;
+      setActiveRoom(result.room);
+      useModerationStore.getState().setLocks(result.locks);
+      if (result.blocked) useModerationStore.getState().showBlocked(result.blocked);
       setMessages(result.messages ?? []);
       setRoomUsers(result.users ?? []);
       setRoomCounts((prev) => ({ ...prev, [result.room]: result.count }));
@@ -122,6 +129,22 @@ export function useChatSocket({ enabled, initialRoom }) {
       setRoomCounts((prev) => ({ ...prev, ...counts }));
     };
 
+    const handleLocks = ({ locks, banned }) => {
+      useModerationStore.getState().setLocks(locks);
+      if (!banned) return;
+      useModerationStore
+        .getState()
+        .showBlocked({ ...banned, until: locks.confinedUntil });
+      // Повторний вхід: сервер уже прибрав сокет із закритої кімнати.
+      activeRoomRef.current = "bespredel";
+      setActiveRoom("bespredel");
+      setMessages([]);
+      chatSocket.emit(ROOM_JOIN, { room: "bespredel" }, applyJoinOutcome);
+    };
+    const handleRole = ({ role }) => useCurrentUserStore.setState({ role });
+    chatSocket.on("mod:locks", handleLocks);
+    chatSocket.on("mod:role", handleRole);
+
     chatSocket.on("connect", handleConnect);
     chatSocket.on("disconnect", handleDisconnect);
     chatSocket.on(SESSION_REPLACED, handleSessionReplaced);
@@ -133,6 +156,8 @@ export function useChatSocket({ enabled, initialRoom }) {
     chatSocket.connect();
 
     return () => {
+      chatSocket.off("mod:locks", handleLocks);
+      chatSocket.off("mod:role", handleRole);
       chatSocket.off("connect", handleConnect);
       chatSocket.off("disconnect", handleDisconnect);
       chatSocket.off(SESSION_REPLACED, handleSessionReplaced);
@@ -161,7 +186,8 @@ export function useChatSocket({ enabled, initialRoom }) {
         // Користувач міг встигнути перемкнутися на іншу кімнату, поки
         // йшов цей запит — застосовуємо відповідь лише якщо вона все
         // ще стосується кімнати, яка активна прямо зараз.
-        if (result?.success && result.room !== activeRoomRef.current) {
+        // Відповідь на застарілий запит (не на поточну кімнату) ігноруємо.
+        if (room !== activeRoomRef.current) {
           setHistoryLoaded(true);
           return;
         }

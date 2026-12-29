@@ -131,6 +131,7 @@ export const MARITAL_STATUS_OPTIONS = Object.freeze([
 // створюється при старті (services/superadminBootstrap.service.js).
 export const ROLE_VALUES = Object.freeze({
   USER: "user",
+  MODERATOR: "moderator",
   ADMIN: "admin",
   SUPERADMIN: "superadmin",
 });
