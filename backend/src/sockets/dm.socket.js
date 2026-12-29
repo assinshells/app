@@ -1,4 +1,5 @@
 import { safeOn } from "./safeOn.js";
+import { AntiSpam } from "../services/antispam.js";
 import { BaseException } from "../exceptions/base.exception.js";
 import { PrivateMessageService } from "../services/privateMessage.service.js";
 import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
@@ -91,6 +92,12 @@ export function registerDmSocket(io, socket) {
     const image = typeof payload === "object" ? payload?.image : undefined;
 
     try {
+      await AntiSpam.assertAllowed({
+        userId: socket.data.userId,
+        scope: `dm:${recipientLogin}`,
+        text,
+      });
+
       const { message, recipientId } =
         await PrivateMessageService.sendPrivateMessage({
           senderId: socket.data.userId,

@@ -119,6 +119,7 @@ test("помилка БД у message:send не зупиняє сервер і н
   assert.doesNotMatch(failed.message, /messages/);
   await db.pool.query("ALTER TABLE messages_off RENAME TO messages");
   assert.equal(child.exitCode, null);
+  await new Promise((r) => setTimeout(r, 800)); // cooldown антиспаму
   assert.equal((await socket.timeout(3000).emitWithAck("message:send", { text: "again" })).success, true);
 });
 
@@ -129,15 +130,13 @@ test("publish при закритому Redis не відхиляється", { 
   await redisClient.connect();
 });
 
-test("без антиспаму й фільтрів: повтори, капс і посилання проходять", { skip }, async () => {
+test("антиспам відхиляє часті повідомлення; старих маршрутів модерації немає", { skip }, async () => {
   const s = await session(await call("/api/auth/login", { login: "carol", password: "newpass2" }));
   const socket = await connect(s);
   await socket.timeout(3000).emitWithAck("room:join", "general");
-  const texts = [...Array(30).fill("ПОВТОР ПОВТОР ПОВТОР http://a.io http://b.io http://c.io"), "Херсон"];
-  for (const text of texts) {
-    const res = await socket.timeout(3000).emitWithAck("message:send", { text });
-    assert.equal(res.success, true, JSON.stringify(res));
-  }
+  const send = () => socket.timeout(3000).emitWithAck("message:send", { text: "Херсон" });
+  await send();
+  assert.equal((await send()).code, "TOO_FAST");
   assert.equal((await call("/api/roles/assign", {})).status, 404);
   assert.equal((await call("/api/moderation/kick", {})).status, 404);
 });

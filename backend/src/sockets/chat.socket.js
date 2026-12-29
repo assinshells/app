@@ -1,4 +1,5 @@
 import { safeOn } from "./safeOn.js";
+import { AntiSpam } from "../services/antispam.js";
 import { BaseException } from "../exceptions/base.exception.js";
 import { MessageService } from "../services/message.service.js";
 import { DEFAULT_ROOM, SOCKET_EVENTS, isValidRoom } from "../constants/chat.constants.js";
@@ -195,6 +196,8 @@ export function registerChatSocket(io, socket) {
     }
 
     try {
+      await AntiSpam.assertAllowed({ userId: socket.data.userId, scope: room, text });
+
       const message = await MessageService.sendMessage({
         authorId: socket.data.userId,
         authorLogin: socket.data.login,
