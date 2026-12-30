@@ -13,6 +13,7 @@ import { QuizService } from "../services/quiz.service.js";
 import { wasReplaced } from "./singleSession.js";
 import { createJoinRoom } from "../modules/rooms/application/joinRoom.js";
 import { RoomAccess } from "../modules/rooms/application/roomAccess.js";
+import { createSendRoomMessage } from "../modules/messaging/application/sendRoomMessage.js";
 import logger from "../config/logger.js";
 
 const joinRoom = createJoinRoom({
@@ -34,6 +35,8 @@ const toMember = (io, socket) => {
     roomsChanged: () => broadcastRoomsState(io),
   };
 };
+
+const sendRoomMessage = createSendRoomMessage({ messages: MessageService, antiSpam: AntiSpam });
 
 export function registerChatSocket(io, socket) {
   // Вхід, зміна статусу й відключення одного сокета виконуються по черзі:
@@ -84,65 +87,36 @@ export function registerChatSocket(io, socket) {
       }
     };
 
-    const room = await RoomPresence.getSocketRoom(socket.id);
-    const text = typeof payload === "string" ? payload : payload?.text;
-    // Бінарне вкладення (Buffer) — див. IMAGE_LIMITS і ImageProvider.
-    const image = typeof payload === "object" ? payload?.image : undefined;
-
-    // room береться лише з серверного стану сокета, не з payload.
-    if (!room) {
-      return respond({
-        success: false,
-        code: "ROOM_REQUIRED",
-        message: "Спочатку потрібно приєднатися до кімнати",
-      });
-    }
+    const { userId, login, color, bold, italic } = socket.data;
+    const object = typeof payload === "object" ? payload : null;
 
     try {
-      if (await handleFilterCommand(socket, { room, text })) return respond({ success: true });
-      // Фільтр ДО антиспаму: інакше повтор того самого мату відсіявся б як
-      // дублікат і не отримав би Strike.
-      await assertClean(io, socket, { room, text, refs: payload?.refs });
-      await AntiSpam.assertAllowed({ userId: socket.data.userId, scope: room, text });
-
-      const message = await MessageService.sendMessage({
-        authorId: socket.data.userId,
-        authorLogin: socket.data.login,
-        authorColor: socket.data.color,
-        authorBold: socket.data.bold,
-        authorItalic: socket.data.italic,
-        text,
-        image,
-        refs: payload?.refs,
-        room,
-      });
-
-      // Розсилаємо в room, включно з самим відправником — єдине джерело
-      // істини (серверний id/timestamp), без окремого оптимістичного
-      // рендеру на клієнті, який потім довелося б звіряти/дедуплікувати.
-      io.to(room).emit(SOCKET_EVENTS.MESSAGE_NEW, message);
-
+      const { rejected, message } = await sendRoomMessage(
+        {
+          author: { id: userId, login, color, bold, italic },
+          room: await RoomPresence.getSocketRoom(socket.id),
+          text: typeof payload === "string" ? payload : payload?.text,
+          // Бінарне вкладення (Buffer) — див. IMAGE_LIMITS і ImageProvider.
+          image: object?.image,
+          refs: object?.refs,
+        },
+        {
+          handleCommand: (input) => handleFilterCommand(socket, input),
+          moderate: (input) => assertClean(io, socket, input),
+          publish: (room, dto) => io.to(room).emit(SOCKET_EVENTS.MESSAGE_NEW, dto),
+        },
+      );
+      if (rejected) return respond({ success: false, ...rejected });
       respond({ success: true });
 
-      // Вікторина (команди !викторина/!очки/!топ та перевірка відповіді).
-      // Після respond і БЕЗ await: ack відправнику не залежить від бота,
-      // а QuizService.handleMessage сам ловить усі помилки.
-      QuizService.handleMessage(io, {
-        room,
-        userId: socket.data.userId,
-        login: socket.data.login,
-        text: message.text,
-      });
+      // Вікторина — після ack і без await: вона сама ловить усі помилки.
+      if (message) {
+        QuizService.handleMessage(io, { room: message.room, userId, login, text: message.text });
+      }
     } catch (err) {
       if (!(err instanceof BaseException)) throw err;
-      logger.warn(
-        `message:send відхилено для користувача ${socket.data.userId}: ${err.message}`,
-      );
-      respond({
-        success: false,
-        code: err.code ?? "MESSAGE_REJECTED",
-        message: err.message,
-      });
+      logger.warn(`message:send відхилено для користувача ${userId}: ${err.message}`);
+      respond({ success: false, code: err.code ?? "MESSAGE_REJECTED", message: err.message });
     }
   }, { errorEvent: SOCKET_EVENTS.MESSAGE_ERROR });
 

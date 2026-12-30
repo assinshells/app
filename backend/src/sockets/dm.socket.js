@@ -4,6 +4,12 @@ import { BaseException } from "../exceptions/base.exception.js";
 import { PrivateMessageService } from "../services/privateMessage.service.js";
 import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
 import logger from "../config/logger.js";
+import { createSendDirectMessage } from "../modules/messaging/application/sendDirectMessage.js";
+
+const sendDirectMessage = createSendDirectMessage({
+  messages: PrivateMessageService,
+  antiSpam: AntiSpam,
+});
 
 export function registerDmSocket(io, socket) {
   // Персональний канал користувача. На відміну від currentRoom (див.
@@ -92,30 +98,15 @@ export function registerDmSocket(io, socket) {
     const image = typeof payload === "object" ? payload?.image : undefined;
 
     try {
-      await AntiSpam.assertAllowed({
-        userId: socket.data.userId,
-        scope: `dm:${recipientLogin}`,
-        text,
-      });
-
-      const { message, recipientId } =
-        await PrivateMessageService.sendPrivateMessage({
-          senderId: socket.data.userId,
-          senderLogin: socket.data.login,
-          recipientLogin,
-          text,
-          image,
-        });
-
-      // Особистий канал одержувача + особистий канал самого відправника
-      // (луна на всі його вкладки/пристрої) — єдине джерело істини, без
-      // окремого оптимістичного рендеру на клієнті, так само як і для
-      // публічних повідомлень (див. сусідній коментар про
-      // broadcastRoomUsers у chat.socket.js про io.to(room).emit, включно
-      // з відправником).
-      io.to(dmChannel(recipientId))
-        .to(dmChannel(socket.data.userId))
-        .emit(SOCKET_EVENTS.DM_NEW, message);
+      const senderId = socket.data.userId;
+      await sendDirectMessage(
+        { sender: { id: senderId, login: socket.data.login }, recipientLogin, text, image },
+        {
+          // Одержувачу і всім вкладкам самого відправника.
+          publish: (recipientId, message) =>
+            io.to(dmChannel(recipientId)).to(dmChannel(senderId)).emit(SOCKET_EVENTS.DM_NEW, message),
+        },
+      );
 
       respond({ success: true });
     } catch (err) {

@@ -9,35 +9,30 @@ import {
   PrivateMessageValidationException,
   PrivateMessageBlockedException,
 } from "../exceptions/chat.exceptions.js";
-import { ImageProvider } from "../providers/image.provider.js";
+import { prepareContent } from "../modules/messaging/application/prepareContent.js";
 import { DM_ERRORS, DM_LIMITS } from "../constants/chat.constants.js";
 
-// Той самий принцип, що й у message.service.js: сервер ніколи не довіряє
-// клієнтській нормалізації тексту, навіть якщо запит йде повз звичайний UI.
-const normalizeText = (value) =>
-  String(value ?? "")
-    .replace(/[\r\n\u2028\u2029]+/g, " ")
-    .trim();
-
 export const PrivateMessageService = {
+  /** Перевірки, що не потребують БД. Повертає нормалізований вміст. */
+  validate({ senderLogin, recipientLogin, text, image }) {
+    const invalid = (message) => new PrivateMessageValidationException(message);
+    const content = prepareContent(
+      { text, image },
+      { maxLength: DM_LIMITS.MAX_MESSAGE_LENGTH, errors: DM_ERRORS, invalid },
+    );
+    if (recipientLogin === senderLogin) throw invalid(DM_ERRORS.CANNOT_MESSAGE_SELF);
+    return content;
+  },
+
   /**
    * sendPrivateMessage — резолвить одержувача за логіном (клієнт не знає
    * і не повинен знати чужі user id), валідує текст, забороняє
    * писати самому собі, зберігає і повертає готовий DTO.
    */
   async sendPrivateMessage({ senderId, senderLogin, recipientLogin, text, image: rawImage }) {
-    const normalized = normalizeText(text);
-    const image = ImageProvider.normalize(rawImage);
-
-    if (!normalized && !image) {
-      throw new PrivateMessageValidationException(DM_ERRORS.MESSAGE_EMPTY);
-    }
-    if (normalized.length > DM_LIMITS.MAX_MESSAGE_LENGTH) {
-      throw new PrivateMessageValidationException(DM_ERRORS.MESSAGE_TOO_LONG);
-    }
-    if (recipientLogin === senderLogin) {
-      throw new PrivateMessageValidationException(DM_ERRORS.CANNOT_MESSAGE_SELF);
-    }
+    const { text: normalized, image } = this.validate({
+      senderLogin, recipientLogin, text, image: rawImage,
+    });
 
     const recipient = await UserRepository.findByLogin(recipientLogin);
     if (!recipient) {

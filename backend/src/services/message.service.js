@@ -2,7 +2,8 @@ import { MessageRepository } from "../repositories/message.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { toMessageDto } from "../dto/message.dto.js";
 import { MessageValidationException } from "../exceptions/chat.exceptions.js";
-import { ImageProvider } from "../providers/image.provider.js";
+import { prepareContent } from "../modules/messaging/application/prepareContent.js";
+import { normalizeRefs } from "../modules/messaging/domain/text.js";
 import {
   CHAT_ERRORS,
   CHAT_LIMITS,
@@ -10,21 +11,14 @@ import {
   isValidRoom,
 } from "../constants/chat.constants.js";
 
-// Будь-які переноси рядків (у т.ч. вставлений багаторядковий текст)
-// згортаються в пробіл — сервер ніколи не довіряє клієнтській нормалізації,
-// інакше прямий запит у socket в обхід UI міг би протягнути перенесення рядка.
-const normalizeText = (value) =>
-  String(value ?? "")
-    .replace(/[\r\n\u2028\u2029]+/g, " ")
-    .trim();
-
-// Клієнту не довіряємо: лише унікальні числові ID, не більше MAX_REFS.
-const normalizeRefs = (value) =>
-  Array.isArray(value)
-    ? [...new Set(value.map(String).filter((id) => /^\d{1,18}$/.test(id)))].slice(0, CHAT_LIMITS.MAX_REFS)
-    : [];
-
 export const MessageService = {
+  validate: (content) =>
+    prepareContent(content, {
+      maxLength: CHAT_LIMITS.MAX_MESSAGE_LENGTH,
+      errors: CHAT_ERRORS,
+      invalid: (message) => new MessageValidationException(message),
+    }),
+
   /**
    * sendMessage — валідує і зберігає повідомлення від authorId, повертає
    * готовий до розсилки DTO (без зайвого походу в БД за login — він вже
@@ -33,19 +27,7 @@ export const MessageService = {
    * клієнт не може завести довільну.
    */
   async sendMessage({ authorId, authorLogin, authorColor, authorBold, authorItalic, text, image: rawImage, refs, room = DEFAULT_ROOM }) {
-    const normalized = normalizeText(text);
-
-    // Вкладення валідується за магічними байтами і розміром (див.
-    // providers/image.provider.js). Повідомлення може складатися лише з
-    // картинки — тоді текст порожній і це не помилка.
-    const image = ImageProvider.normalize(rawImage);
-
-    if (!normalized && !image) {
-      throw new MessageValidationException(CHAT_ERRORS.MESSAGE_EMPTY);
-    }
-    if (normalized.length > CHAT_LIMITS.MAX_MESSAGE_LENGTH) {
-      throw new MessageValidationException(CHAT_ERRORS.MESSAGE_TOO_LONG);
-    }
+    const { text: normalized, image } = this.validate({ text, image: rawImage });
 
     const safeRoom = isValidRoom(room) ? room : DEFAULT_ROOM;
 
@@ -54,7 +36,7 @@ export const MessageService = {
       text: normalized,
       room: safeRoom,
       image,
-      refIds: normalizeRefs(refs),
+      refIds: normalizeRefs(refs, CHAT_LIMITS.MAX_REFS),
     });
 
     return toMessageDto({ ...created, author: authorLogin, color: authorColor, bold: authorBold, italic: authorItalic });
