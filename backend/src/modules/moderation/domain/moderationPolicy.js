@@ -1,6 +1,4 @@
-// Чисті правила модерації (без БД — щоб тестувати окремо).
-// Доступ до кімнат — у modules/rooms/domain/roomPolicy.js.
-export { PRISON_ROOM, toLocks, lockFor } from "../modules/rooms/domain/roomPolicy.js";
+// Хто кого може карати. Чисті функції: без Express, Redis і SQL.
 export const BAN_MINUTES = 10;
 
 const RANK = { user: 0, moderator: 1, admin: 2, superadmin: 3 };

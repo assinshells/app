@@ -72,3 +72,9 @@ export class ImageNotFoundException extends BaseException {
     super(IMAGE_ERRORS.NOT_FOUND, HTTP_STATUS.NOT_FOUND, "IMAGE_NOT_FOUND");
   }
 }
+
+export class ToxicMessageException extends BaseException {
+  constructor(message) {
+    super(message, 422, "TOXIC_MESSAGE");
+  }
+}

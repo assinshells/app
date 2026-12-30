@@ -5,7 +5,7 @@ import { Toxicity } from "../services/toxicity.js";
 import { ModBot } from "../services/modBot.service.js";
 import { CATEGORIES } from "../toxicity/dictionaries.js";
 import { SOCKET_EVENTS } from "../constants/chat.constants.js";
-import { canPermaBan } from "../services/moderation.rules.js";
+import { canPermaBan } from "../modules/moderation/domain/moderationPolicy.js";
 
 const COMMAND = /^!(?:фільтр|фильтр)(?=\s|$)/i;
 const HELP =

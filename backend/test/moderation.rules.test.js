@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toLocks, lockFor, canBan, canSetRole } from "../src/services/moderation.rules.js";
+import { toLocks, lockFor } from "../src/modules/rooms/domain/roomPolicy.js";
+import { canBan, canSetRole } from "../src/modules/moderation/domain/moderationPolicy.js";
 
 const now = Date.now();
 const row = (permanent, ms) => ({ room: "kyiv", until: new Date(now + ms), permanent });
