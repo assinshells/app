@@ -1,5 +1,5 @@
 import { ImageRepository } from "../repositories/image.repository.js";
-import { ImageNotFoundException } from "../exceptions/chat.exceptions.js";
+import { ImageNotFoundException, ImageExpiredException } from "../exceptions/chat.exceptions.js";
 import { RoomAccess } from "../modules/rooms/application/roomAccess.js";
 
 export const ImageService = {
@@ -31,6 +31,9 @@ export const ImageService = {
       if (!image.room) throw new ImageNotFoundException();
       await RoomAccess.assertCanRead(userId, image.room);
     }
+
+    // Лише після перевірки прав: інакше стороння людина дізналась би, що файл був.
+    if (image.purged_at) throw new ImageExpiredException();
 
     return { mime: image.mime, data: image.data };
   },

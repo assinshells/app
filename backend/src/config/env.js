@@ -16,6 +16,14 @@ const REQUIRED_VARS = [
   "JWT_REFRESH_SECRET",
 ];
 
+// Помилка в числі не повинна тихо вимкнути ліміт чи ввімкнути видалення.
+function nonNegativeInt(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  if (!/^\d+$/.test(raw)) throw new Error(`${name} має бути цілим числом від 0`);
+  return Number(raw);
+}
+
 function getEnv(name, fallback) {
   const value = process.env[name] ?? fallback;
   return value;
@@ -76,6 +84,12 @@ const captchaEnabled =
 export const env = {
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   nodeEnv: getEnv("NODE_ENV", "development"),
+  images: {
+    // 0 — без добового ліміту
+    dailyQuotaBytes: nonNegativeInt("IMAGE_DAILY_QUOTA_MB", 50) * 1024 * 1024,
+    // 0 — старі картинки не видаляються
+    retentionDays: nonNegativeInt("IMAGE_RETENTION_DAYS", 0),
+  },
   isProduction: process.env.NODE_ENV === "production",
   port: Number(getEnv("PORT", 3000)),
   clientUrl: getEnv("CLIENT_URL"),

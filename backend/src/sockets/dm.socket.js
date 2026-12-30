@@ -4,11 +4,13 @@ import { BaseException } from "../exceptions/base.exception.js";
 import { PrivateMessageService } from "../services/privateMessage.service.js";
 import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
 import logger from "../config/logger.js";
+import { ImageQuota } from "../services/imageQuota.service.js";
 import { createSendDirectMessage } from "../modules/messaging/application/sendDirectMessage.js";
 
 const sendDirectMessage = createSendDirectMessage({
   messages: PrivateMessageService,
   antiSpam: AntiSpam,
+  imageQuota: ImageQuota,
 });
 
 export function registerDmSocket(io, socket) {

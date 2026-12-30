@@ -60,7 +60,7 @@ export function ImageLightbox({ src, onClose, alt = "Вкладення", action
  * ImageLightbox.
  */
 export function ChatImageButton({ imageId }) {
-  const [state, setState] = useState("idle"); // idle | loading | error
+  const [state, setState] = useState("idle"); // idle | loading | error | expired
   const [src, setSrc] = useState(null);
 
   const handleClick = async () => {
@@ -69,8 +69,8 @@ export function ChatImageButton({ imageId }) {
     try {
       setSrc(await fetchImageUrl(imageId));
       setState("idle");
-    } catch {
-      setState("error");
+    } catch (err) {
+      setState(err.status === 410 ? "expired" : "error");
     }
   };
 
@@ -80,13 +80,15 @@ export function ChatImageButton({ imageId }) {
         type="button"
         className={`chat-image-link ${state === "error" ? "is-error" : ""}`}
         onClick={handleClick}
-        disabled={state === "loading"}
+        disabled={state === "loading" || state === "expired"}
       >
         {state === "loading"
           ? "[завантаження…]"
-          : state === "error"
-            ? "[не вдалося завантажити — спробувати ще]"
-            : "[показати зображення]"}
+          : state === "expired"
+            ? "[зображення видалено за давністю]"
+            : state === "error"
+              ? "[не вдалося завантажити — спробувати ще]"
+              : "[показати зображення]"}
       </button>
       {src && <ImageLightbox src={src} onClose={() => setSrc(null)} />}
     </>

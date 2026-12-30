@@ -67,6 +67,12 @@ export class RoomLockedException extends BaseException {
   }
 }
 
+export class ImageExpiredException extends BaseException {
+  constructor() {
+    super("Зображення видалено за давністю", 410, "IMAGE_EXPIRED");
+  }
+}
+
 export class ImageNotFoundException extends BaseException {
   constructor() {
     super(IMAGE_ERRORS.NOT_FOUND, HTTP_STATUS.NOT_FOUND, "IMAGE_NOT_FOUND");

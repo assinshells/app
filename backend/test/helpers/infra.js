@@ -22,7 +22,7 @@ if (process.env.REQUIRE_INFRA && !(TEST_REDIS_URL && TEST_DATABASE_URL)) {
 export const skipRedis = TEST_REDIS_URL ? false : "TEST_REDIS_URL не задано";
 export const skipPg = TEST_DATABASE_URL ? false : "TEST_DATABASE_URL не задано";
 
-const OWN_PREFIXES = ["presence:", "rl:", "mod:", "quiz:", "session:", "antispam:", "login_fail:", "reg_start_ip:"];
+const OWN_PREFIXES = ["presence:", "rl:", "mod:", "quiz:", "session:", "quota:", "antispam:", "login_fail:", "reg_start_ip:"];
 
 /** Підключає singleton-клієнт проєкту до тестового Redis і чистить свої ключі. */
 export async function connectTestRedis() {

@@ -217,3 +217,38 @@ test("з одночасних підключень живим лишається
     await sleep(100);
   }
 });
+
+test("старі картинки стираються, повідомлення лишаються; стороннім — не 410", { skip }, async () => {
+  const author = await register("archivist");
+  const stranger = await register("outsider");
+  const sock = await open(author);
+  await ask(sock, "room:join", { room: "lviv" });
+  const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+  assert.equal((await ask(sock, "message:send", { image })).success, true);
+  const { rows } = await db.pool.query(
+    "SELECT image_id AS id FROM messages WHERE room = 'lviv' AND image_id IS NOT NULL",
+  );
+  const { id } = rows[0];
+  const get = (user) => call(`/api/images/${id}`, null, auth(user)).then((r) => r.status);
+  const { purgeExpiredImages } = await import("../src/services/imageRetention.service.js");
+
+  await purgeExpiredImages(30, db.pool);
+  assert.equal(await get(author), 200, "свіжу картинку не чіпаємо");
+
+  await db.pool.query("UPDATE chat_images SET created_at = NOW() - INTERVAL '31 days' WHERE id = $1", [id]);
+  assert.equal(await purgeExpiredImages(30, db.pool), 1);
+  assert.equal(await purgeExpiredImages(30, db.pool), 0, "повторно не обробляється");
+  assert.equal(await get(author), 410);
+
+  const after = await db.pool.query(
+    "SELECT octet_length(i.data) AS bytes, i.size, m.id FROM chat_images i JOIN messages m ON m.image_id = i.id WHERE i.id = $1",
+    [id],
+  );
+  assert.deepEqual([after.rows[0].bytes, after.rows[0].size], [0, 8]);
+
+  await db.pool.query(
+    "INSERT INTO room_bans (user_id, room, until, permanent) VALUES ($1, 'lviv', NOW(), TRUE)",
+    [await userId("outsider")],
+  );
+  assert.equal(await get(stranger), 403);
+});

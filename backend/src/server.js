@@ -1,3 +1,4 @@
+import { startImageRetention } from "./services/imageRetention.service.js";
 import { backfillLoginKeys } from "./services/loginKeys.service.js";
 import "dotenv/config";
 import http from "http";
@@ -94,6 +95,7 @@ const start = async () => {
     // інстанси. Підключається ПІСЛЯ connectRedis (клієнти мають бути відкриті).
     io.adapter(createAdapter(redisClient, redisSubscriber));
     await RoomPresence.start();
+    startImageRetention(env.images.retentionDays);
     await backfillLoginKeys();
     await ensureSuperadmin();
     await ensureQuizBot();

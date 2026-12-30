@@ -13,6 +13,7 @@ import { QuizService } from "../services/quiz.service.js";
 import { wasReplaced } from "./singleSession.js";
 import { createJoinRoom } from "../modules/rooms/application/joinRoom.js";
 import { RoomAccess } from "../modules/rooms/application/roomAccess.js";
+import { ImageQuota } from "../services/imageQuota.service.js";
 import { createSendRoomMessage } from "../modules/messaging/application/sendRoomMessage.js";
 import logger from "../config/logger.js";
 
@@ -36,7 +37,11 @@ const toMember = (io, socket) => {
   };
 };
 
-const sendRoomMessage = createSendRoomMessage({ messages: MessageService, antiSpam: AntiSpam });
+const sendRoomMessage = createSendRoomMessage({
+  messages: MessageService,
+  antiSpam: AntiSpam,
+  imageQuota: ImageQuota,
+});
 
 export function registerChatSocket(io, socket) {
   // Вхід, зміна статусу й відключення одного сокета виконуються по черзі:
