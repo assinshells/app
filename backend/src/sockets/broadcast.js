@@ -1,30 +1,47 @@
 import { SOCKET_EVENTS } from "../constants/chat.constants.js";
 import { RoomPresence } from "./presence.js";
 import logger from "../config/logger.js";
+import { coalesce } from "./coalesce.js";
 
 /**
  * Розсилки складу кімнат.
  *
- * Presence тепер у Redis, тому обидві функції асинхронні. Вони НІКОЛИ не
- * відхиляють проміс: їх часто викликають без await, а необроблене
- * відхилення в цьому проєкті веде до shutdown процесу (див. server.js).
+ * Кожна розсилка — повний знімок для всіх отримувачів, тому без об'єднання
+ * N одночасних входів дають порядку N² повідомлень. Інстанс шле не частіше
+ * разу на BROADCAST_INTERVAL_MS на кімнату (і окремо на список кімнат).
+ *
+ * Функції НІКОЛИ не відхиляють проміс: їх часто викликають без await, а
+ * необроблене відхилення веде до shutdown процесу (див. server.js).
  */
-export async function broadcastRoomUsers(io, room) {
-  try {
-    const users = await RoomPresence.listUsers(room);
-    io.to(room).emit(SOCKET_EVENTS.ROOM_USERS, { room, users, count: users.length });
-  } catch (err) {
-    logger.warn(`broadcastRoomUsers(${room}) не вдався: ${err.message}`);
+export const BROADCAST_INTERVAL_MS = 500;
+
+const pending = new WeakMap(); // io -> Map(ключ -> trigger)
+
+function coalesced(io, key, send) {
+  if (!pending.has(io)) pending.set(io, new Map());
+  const triggers = pending.get(io);
+  if (!triggers.has(key)) {
+    triggers.set(
+      key,
+      coalesce(
+        () => send().catch((err) => logger.warn(`Розсилка ${key} не вдалася: ${err.message}`)),
+        BROADCAST_INTERVAL_MS,
+      ),
+    );
   }
+  return triggers.get(key)();
 }
 
-export async function broadcastRoomsState(io) {
-  try {
+export const broadcastRoomUsers = (io, room) =>
+  coalesced(io, `room:${room}`, async () => {
+    const users = await RoomPresence.listUsers(room);
+    io.to(room).emit(SOCKET_EVENTS.ROOM_USERS, { room, users, count: users.length });
+  });
+
+export const broadcastRoomsState = (io) =>
+  coalesced(io, "rooms", async () => {
     io.emit(SOCKET_EVENTS.ROOMS_STATE, await RoomPresence.countsByRoom());
-  } catch (err) {
-    logger.warn(`broadcastRoomsState не вдався: ${err.message}`);
-  }
-}
+  });
 
 /**
  * broadcastSystemEvent — розсилає системне повідомлення (вхід/перехід/
