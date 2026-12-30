@@ -1,4 +1,4 @@
-import { LIMITS, normalize, isSimilar, checkLinks } from "./antispam.rules.js";
+import { LIMITS, normalize, isSimilar, checkLinks, similarityBands } from "./antispam.rules.js";
 import { BaseException } from "../exceptions/base.exception.js";
 
 const MESSAGES = {
@@ -18,8 +18,6 @@ export class SpamException extends BaseException {
     super(MESSAGES[code], 429, code);
   }
 }
-
-const GLOBAL_KEY = "antispam:recent";
 
 function findViolation(history, { now, scope, norm, length }) {
   const recent = (ms) => history.filter((m) => now - m.at < ms);
@@ -42,6 +40,44 @@ export function createAntiSpam(redis, now = Date.now) {
     await redis.pExpire(key, ttlMs);
   };
 
+  // Одна корзина на смугу MinHash: userId -> його останнє повідомлення в ній.
+  async function isMassCopy(userId, norm, at) {
+    const keys = similarityBands(norm).map((band) => `antispam:copy:${band}`);
+    const entry = JSON.stringify({ at, norm });
+    // Спершу записуємо, потім читаємо: одночасні копії бачать одна одну.
+    // Команди одного тіку node-redis відправляє одним пакетом.
+    const buckets = await Promise.all(
+      keys.map(async (key) => {
+        const [, , bucket] = await Promise.all([
+          redis.hSet(key, String(userId), entry),
+          redis.pExpire(key, LIMITS.COPY.ms),
+          redis.hGetAll(key),
+        ]);
+        return [key, bucket];
+      }),
+    );
+
+    const users = new Set();
+    const seen = new Map(); // той самий текст лежить у кількох корзинах
+    for (const [key, bucket] of buckets) {
+      const stale = [];
+      for (const [user, raw] of Object.entries(bucket)) {
+        const other = JSON.parse(raw);
+        if (at - other.at >= LIMITS.COPY.ms) {
+          stale.push(user);
+          continue;
+        }
+        if (users.has(user)) continue;
+        if (!seen.has(other.norm)) seen.set(other.norm, isSimilar(other.norm, norm));
+        if (seen.get(other.norm)) users.add(user);
+        if (users.size >= LIMITS.COPY.users) return true;
+      }
+      // Ключ, який постійно оновлюється, інакше накопичував би старі записи.
+      if (stale.length) await redis.hDel(key, stale);
+    }
+    return false;
+  }
+
   async function inspect(userId, scope, text) {
     const key = `antispam:user:${userId}`;
     const at = now();
@@ -54,16 +90,8 @@ export function createAntiSpam(redis, now = Date.now) {
     const link = checkLinks(text);
     if (link) return link;
 
-    // копії від різних акаунтів: спершу записуємо, потім рахуємо
-    if (norm.length >= LIMITS.COPY.minLength) {
-      await push(GLOBAL_KEY, { at, userId, norm }, 200, LIMITS.COPY.ms);
-      const users = new Set(
-        (await read(GLOBAL_KEY))
-          .filter((m) => at - m.at < LIMITS.COPY.ms && isSimilar(m.norm, norm))
-          .map((m) => m.userId),
-      );
-      if (users.size >= LIMITS.COPY.users) return "COPY_SPAM";
-    }
+    // копії від різних акаунтів
+    if (norm.length >= LIMITS.COPY.minLength && (await isMassCopy(userId, norm, at))) return "COPY_SPAM";
 
     await push(key, entry, LIMITS.BURST.count, Math.max(LIMITS.BURST.ms, LIMITS.DUPLICATE_MS));
     return null;

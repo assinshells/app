@@ -43,6 +43,43 @@ export function isSimilar(a, b) {
   return common / (x.size + y.size - common) >= LIMITS.SIMILARITY;
 }
 
+// MinHash + LSH: тексти зі схожістю від SIMILARITY майже напевно мають хоча б
+// одну спільну корзину, тому порівнювати треба не всі повідомлення, а лише сусідів.
+// 12 смуг по 4 значення: при схожості 0.8 знаходиться ~99.8% пар, однакові — завжди.
+const BANDS = 12;
+const ROWS = 4;
+// Параметри сталі, щоб усі інстанси рахували однаково.
+const SEEDS = Array.from({ length: BANDS * ROWS }, (_, i) => [
+  (Math.imul(i + 1, 0x9e3779b1) | 1) >>> 0,
+  Math.imul(i + 7, 0x85ebca6b) >>> 0,
+]);
+
+// FNV-1a
+const hash = (s) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+};
+
+const mix = (h) => {
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return (h ^ (h >>> 16)) >>> 0;
+};
+
+/** Назви корзин для нормалізованого тексту (щонайменше 3 символи). */
+export function similarityBands(norm) {
+  const min = new Array(SEEDS.length).fill(0xffffffff);
+  for (const gram of trigrams(norm)) {
+    const h = hash(gram);
+    for (let i = 0; i < SEEDS.length; i++) {
+      const value = mix((Math.imul(h, SEEDS[i][0]) + SEEDS[i][1]) >>> 0);
+      if (value < min[i]) min[i] = value;
+    }
+  }
+  return Array.from({ length: BANDS }, (_, b) => `${b}:${hash(min.slice(b * ROWS, (b + 1) * ROWS).join(",")).toString(36)}`);
+}
+
 const LINK_RE = /(?:https?:\/\/[^\s<>"]+|(?<![\p{L}\p{N}@.-])(?:(?:[\p{L}\p{N}-]+\.)+(?:com|net|org|info|biz|io|me|ru|ua|by|kz|xyz|top|site|online|shop|club|link|click|app|dev|gg|cc|tk|ly|укр|рф)|(?:\d{1,3}\.){3}\d{1,3})(?![\p{L}\p{N}-])(?:[/?#:][^\s<>"]*)?)/giu;
 
 const within = (host, domains) => domains.some((d) => host === d || host.endsWith(`.${d}`));
