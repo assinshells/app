@@ -1,0 +1,200 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { io as connectClient } from "socket.io-client";
+import { createTempDatabase, connectTestRedis, skipPg, skipRedis, TEST_REDIS_URL, sleep } from "./helpers/infra.js";
+
+/** Регресії аудиту: обхід бану, гонки входу й refresh, зміна email, SQL. */
+const SERVER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../src/server.js");
+const PORT = 3917;
+const BASE = `http://127.0.0.1:${PORT}`;
+const skip = skipPg || skipRedis;
+let db, redisMod, child;
+let logs = "";
+const sockets = [];
+
+const call = (url, body, headers = {}, method) =>
+  fetch(BASE + url, {
+    method: method ?? (body ? "POST" : "GET"),
+    headers: { "content-type": "application/json", ...headers },
+    body: body && JSON.stringify(body),
+  });
+const cookies = (res) => res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+const register = async (login) => {
+  const start = await call("/api/auth/login", { login, password: "secret1" });
+  const res = await call("/api/auth/register", { noEmail: true }, { cookie: cookies(start) });
+  const json = await res.json();
+  return { token: json.accessToken, csrf: json.csrfToken, cookie: cookies(res) };
+};
+const auth = (u) => ({ authorization: `Bearer ${u.token}` });
+const open = (u) =>
+  new Promise((resolve, reject) => {
+    const sock = connectClient(BASE, { auth: { token: u.token }, transports: ["websocket"], reconnection: false });
+    sockets.push(sock);
+    sock.once("connect", () => resolve(sock));
+    sock.once("connect_error", reject);
+  });
+const ask = (sock, event, data) => sock.timeout(5000).emitWithAck(event, data);
+const userId = async (login) => (await db.pool.query("SELECT id FROM users WHERE login = $1", [login])).rows[0].id;
+const roomsOf = async (login) => {
+  const found = [];
+  for await (const keys of redisMod.redisClient.scanIterator({ MATCH: "presence:room:*" })) {
+    for (const key of [keys].flat()) {
+      const entries = Object.values(await redisMod.redisClient.hGetAll(key));
+      if (entries.some((e) => JSON.parse(e).login === login)) found.push(key.split(":").at(-1));
+    }
+  }
+  return found;
+};
+
+before(async () => {
+  if (skip) return;
+  redisMod = await connectTestRedis();
+  db = await createTempDatabase();
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  url.pathname = `/${db.name}`;
+  child = spawn(process.execPath, [SERVER], {
+    env: {
+      PATH: process.env.PATH, NODE_ENV: "development", PORT: String(PORT),
+      CLIENT_URL: "http://localhost:5173", DATABASE_URL: url.toString(), REDIS_URL: TEST_REDIS_URL,
+      JWT_ACCESS_SECRET: "s-access", JWT_REFRESH_SECRET: "s-refresh", CAPTCHA_ENABLED: "false",
+      RATE_LIMIT_LOGIN_MAX: "1000", RATE_LIMIT_REGISTER_MAX: "1000", REGISTRATION_START_MAX_PER_IP: "1000",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  child.stdout.on("data", (d) => (logs += d));
+  child.stderr.on("data", (d) => (logs += d));
+  for (let i = 0; i < 100; i += 1) {
+    if ((await fetch(`${BASE}/ready`).catch(() => null))?.ok) return;
+    await sleep(200);
+  }
+  throw new Error(logs);
+});
+
+after(async () => {
+  if (skip) return;
+  sockets.forEach((s) => s.disconnect());
+  child.kill("SIGKILL");
+  await db.drop();
+  await redisMod.disconnectRedis();
+});
+
+test("забанений не отримує історію без room чи з невідомою кімнатою", { skip }, async () => {
+  const user = await register("banned1");
+  await db.pool.query(
+    "INSERT INTO room_bans (user_id, room, until, permanent) VALUES ($1, 'general', NOW(), TRUE)",
+    [await userId("banned1")],
+  );
+  for (const query of ["", "?room=nope", "?room=general", "?room=a&room=b"]) {
+    const res = await call(`/api/messages${query}`, null, auth(user));
+    assert.equal(res.status, 403, query);
+  }
+});
+
+test("паралельні room:join лишають сокет в одній кімнаті", { skip }, async () => {
+  const sock = await open(await register("racer"));
+  const rooms = ["dating", "sex", "lgbt", "bespredel", "general"];
+  const results = await Promise.all(rooms.map((room) => ask(sock, "room:join", { room })));
+  assert.ok(results.every((r) => r.success));
+  assert.equal((await roomsOf("racer")).length, 1);
+  sock.disconnect();
+  await sleep(300);
+  assert.deepEqual(await roomsOf("racer"), []);
+});
+
+test("відключення під час входу не лишає запису presence", { skip }, async () => {
+  const sock = await open(await register("leaver"));
+  sock.emit("room:join", { room: "general" });
+  sock.emit("room:join", { room: "dating" });
+  await sleep(5);
+  sock.disconnect();
+  await sleep(500);
+  assert.deepEqual(await roomsOf("leaver"), []);
+});
+
+test("один refresh-токен спрацьовує лише один раз", { skip }, async () => {
+  // Рівень сервісу: через HTTP запити рідко перетинаються настільки щільно.
+  await register("refresher");
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  url.pathname = `/${db.name}`;
+  Object.assign(process.env, {
+    DATABASE_URL: url.toString(), JWT_ACCESS_SECRET: "s-access", JWT_REFRESH_SECRET: "s-refresh",
+  });
+  const { TokenService } = await import("../src/services/token.service.js");
+  const { pool } = await import("../src/config/database.js");
+  const { refreshToken } = await TokenService.issueTokenPair(await userId("refresher"), 0);
+  const results = await Promise.allSettled(
+    Array.from({ length: 10 }, () => TokenService.rotateRefreshToken(refreshToken)),
+  );
+  await pool.end();
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+});
+
+test("паралельний підбір пароля не обходить ліміт", { skip }, async () => {
+  await register("guessed");
+  const statuses = await Promise.all(
+    Array.from({ length: 50 }, (_, i) =>
+      call("/api/auth/login", { login: "guessed", password: `wrong-${i}` }).then((r) => r.status)),
+  );
+  assert.equal(statuses.filter((s) => s === 401).length, 10);
+  assert.equal(statuses.filter((s) => s === 429).length, 40);
+  // З тієї самої адреси навіть вірний пароль чекає кінця вікна.
+  assert.equal((await call("/api/auth/login", { login: "guessed", password: "secret1" })).status, 429);
+});
+
+test("email змінюється лише з поточним паролем", { skip }, async () => {
+  const user = await register("mailer");
+  const patch = (body) => call("/api/auth/email", body, auth(user), "PATCH");
+  assert.equal((await patch({ email: "a@b.co" })).status, 400);
+  assert.equal((await patch({ email: "a@b.co", password: "nope-nope" })).status, 400);
+  assert.equal((await patch({ email: "a@b.co", password: "secret1" })).status, 200);
+});
+
+test("особисті повідомлення: історія і найновіші діалоги", { skip }, async () => {
+  const me = await register("inbox");
+  const myId = await userId("inbox");
+  for (let i = 0; i < 60; i += 1) {
+    const { rows } = await db.pool.query(
+      "INSERT INTO users (login, password_hash, gender) VALUES ($1, 'x', 'male') RETURNING id", [`peer${i}`]);
+    await db.pool.query(
+      "INSERT INTO private_messages (sender_id, recipient_id, text, created_at) VALUES ($1, $2, 'hi', NOW() + make_interval(secs => $3))",
+      [rows[0].id, myId, i]);
+  }
+  const sock = await open(me);
+  const { conversations } = await ask(sock, "dm:list", {});
+  assert.equal(conversations.length, 50);
+  assert.equal(conversations[0].login, "peer59");
+  const history = await ask(sock, "dm:open", { login: "peer59" });
+  assert.equal(history.messages.length, 1);
+});
+
+test("флуд командами обрізається лімітом, інші події працюють", { skip }, async () => {
+  const sock = await open(await register("flooder"));
+  const results = await Promise.all(
+    Array.from({ length: 200 }, (_, i) => ask(sock, "status:update", { status: i % 2 ? "busy" : "away" })),
+  );
+  const accepted = results.filter((r) => r.success).length;
+  assert.ok(accepted >= 10 && accepted <= 12, `прийнято ${accepted}`);
+  assert.ok(results.some((r) => r.code === "RATE_LIMITED"));
+  assert.equal((await ask(sock, "friend:list", {})).success, true);
+});
+
+test("картинка кімнати недоступна тому, кому кімнату закрито", { skip }, async () => {
+  const author = await register("painter");
+  const viewer = await register("viewer");
+  const sock = await open(author);
+  await ask(sock, "room:join", { room: "kyiv" });
+  const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
+  assert.equal((await ask(sock, "message:send", { image })).success, true);
+  const { rows } = await db.pool.query("SELECT image_id FROM messages WHERE image_id IS NOT NULL");
+  const get = () => call(`/api/images/${rows[0].image_id}`, null, auth(viewer)).then((r) => r.status);
+
+  assert.equal(await get(), 200);
+  await db.pool.query(
+    "INSERT INTO room_bans (user_id, room, until, permanent) VALUES ($1, 'kyiv', NOW(), TRUE)",
+    [await userId("viewer")],
+  );
+  assert.equal(await get(), 403);
+});

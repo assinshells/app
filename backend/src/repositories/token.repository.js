@@ -14,8 +14,9 @@ export const TokenRepository = {
     });
   },
 
-  async findUserIdByJti(jti) {
-    return redisClient.get(REDIS_KEYS.refreshToken(jti));
+  // Атомарно "використати" токен: значення отримує лише один із запитів.
+  async consumeRefreshToken(jti) {
+    return redisClient.getDel(REDIS_KEYS.refreshToken(jti));
   },
 
   async deleteRefreshToken(jti) {

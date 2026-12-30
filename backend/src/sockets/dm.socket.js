@@ -1,4 +1,4 @@
-import { safeOn } from "./safeOn.js";
+import { onCommand } from "./command.js";
 import { AntiSpam } from "../services/antispam.js";
 import { BaseException } from "../exceptions/base.exception.js";
 import { PrivateMessageService } from "../services/privateMessage.service.js";
@@ -17,7 +17,7 @@ export function registerDmSocket(io, socket) {
   // логіном), запитується при відкритті вкладки в DirectMessagesModal.
   // Аналог room:join для DM, тільки без побічних ефектів на presence —
   // відкрити діалог не означає "увійти" кудись, це просто читання історії.
-  safeOn(socket, SOCKET_EVENTS.DM_OPEN, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.DM_OPEN, async (payload, ack) => {
     const login = typeof payload === "string" ? payload : payload?.login;
 
     try {
@@ -42,7 +42,7 @@ export function registerDmSocket(io, socket) {
   });
 
   // dm:list — зведення по всіх діалогах (вертикальні вкладки в модалці).
-  safeOn(socket, SOCKET_EVENTS.DM_LIST, async (_payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.DM_LIST, async (_payload, ack) => {
     try {
       const conversations = await PrivateMessageService.listConversations({
         userId: socket.data.userId,
@@ -63,7 +63,7 @@ export function registerDmSocket(io, socket) {
   // (див. коментар у privateMessage.service.js). Викликається клієнтом
   // без ack (fire-and-forget) — це фонова синхронізація стану, UI на
   // відповідь сервера не чекає.
-  safeOn(socket, SOCKET_EVENTS.DM_READ, async (payload) => {
+  onCommand(socket, SOCKET_EVENTS.DM_READ, async (payload) => {
     const login = typeof payload === "string" ? payload : payload?.login;
     if (!login) return;
 
@@ -78,7 +78,7 @@ export function registerDmSocket(io, socket) {
     }
   });
 
-  safeOn(socket, SOCKET_EVENTS.DM_SEND, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.DM_SEND, async (payload, ack) => {
     const respond = (result) => {
       if (typeof ack === "function") {
         ack(result);
@@ -129,5 +129,5 @@ export function registerDmSocket(io, socket) {
         message: err.message,
       });
     }
-  });
+  }, { errorEvent: SOCKET_EVENTS.DM_ERROR });
 }

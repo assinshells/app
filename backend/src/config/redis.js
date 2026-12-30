@@ -1,15 +1,18 @@
 import { createClient } from 'redis';
 import logger from './logger.js';
 
+// Спроби не припиняються ніколи: клієнт, що здався, лишав би живий, але
+// непрацездатний процес.
+export const reconnectDelay = (retries) =>
+  Math.min(100 * 2 ** Math.min(retries, 10), 5000) + Math.floor(Math.random() * 200);
+
 const redisClient = createClient({
   url: process.env.REDIS_URL,
+  // Під час розриву команди одразу повертають помилку, а не чекають у черзі.
+  disableOfflineQueue: true,
   socket: {
     reconnectStrategy: (retries) => {
-      if (retries >= 10) {
-        logger.error('Досягнуто максимум спроб перепідключення Redis. Припиняємо.');
-        return new Error('Досягнуто максимум спроб перепідключення Redis');
-      }
-      const delay = Math.min(retries * 100, 3000);
+      const delay = reconnectDelay(retries);
       logger.warn(`Перепідключення до Redis через ${delay}мс (спроба ${retries + 1})`);
       return delay;
     },
@@ -23,7 +26,8 @@ redisClient.on('error', (err) => {
 // Окремий клієнт для підписок: у RESP2 з'єднання в режимі SUBSCRIBE не може
 // виконувати звичайні команди, тому Socket.IO Redis adapter отримує пару
 // pub (redisClient) + sub (redisSubscriber).
-const redisSubscriber = redisClient.duplicate();
+// Підписнику черга потрібна, щоб відновити підписки після розриву.
+const redisSubscriber = redisClient.duplicate({ disableOfflineQueue: false });
 
 redisSubscriber.on('error', (err) => {
   logger.error(`Помилка Redis-підписника: ${err.message}`);

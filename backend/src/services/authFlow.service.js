@@ -52,23 +52,29 @@ export const createAuthFlowService = ({
     ip,
     previousSessionId,
   }) {
-    // Ліміт невдалих спроб саме по логіну: IP-лімітер на роуті не зупиняє
-    // розподілений підбір пароля з багатьох адрес.
-    const failKey = counters.loginFailKey(login);
-    if ((await counters.read(failKey)) >= loginGuard.maxFailures) {
-      throw new RateLimitException(AUTH_ERRORS.LOGIN_ATTEMPTS_EXCEEDED);
-    }
-
     const user = await users.findByLogin(login);
 
     if (user) {
+      // Спроба рахується ДО перевірки пароля, атомарним INCR: паралельні
+      // запити не проскакують повз ліміт. Вузький ліміт — на пару логін+IP
+      // (чужа адреса не блокує власника), широкий — на логін загалом.
+      const ipKey = counters.loginFailKey(login, ip);
+      const allKey = counters.loginFailKey(login);
+      const tooMany = () => new RateLimitException(AUTH_ERRORS.LOGIN_ATTEMPTS_EXCEEDED);
+      if ((await counters.increment(ipKey, loginGuard.windowSeconds)) > loginGuard.maxFailures) {
+        throw tooMany();
+      }
+      if ((await counters.increment(allKey, loginGuard.windowSeconds)) > loginGuard.maxFailures * 10) {
+        throw tooMany();
+      }
+
       const valid = await passwords.verify(password, user.password_hash);
       if (!valid) {
-        await counters.increment(failKey, loginGuard.windowSeconds);
         // Нічого не створюємо, пароль не змінюємо, на реєстрацію не відправляємо.
         throw new AuthenticationException(AUTH_ERRORS.LOGIN_TAKEN_WRONG_PASSWORD);
       }
-      await counters.reset(failKey);
+      await counters.reset(ipKey);
+      await counters.reset(allKey);
       const pair = await tokens.issueTokenPair(user.id, user.token_version);
       return { status: LOGIN_STATUS.AUTHENTICATED, ...pair };
     }

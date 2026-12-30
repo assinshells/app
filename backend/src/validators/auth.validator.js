@@ -179,6 +179,7 @@ export const validateUpdateEmailRequest = (body) => {
   const errors = [];
   if (!isNonEmptyString(body.email) || !isValidEmail(body.email.trim()))
     errors.push("потрібна дійсна email-адреса");
+  if (!isNonEmptyString(body.password)) errors.push("введіть поточний пароль");
   if (errors.length) throw new ValidationException("Помилка валідації", errors);
 };
 

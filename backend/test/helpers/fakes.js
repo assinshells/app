@@ -68,7 +68,7 @@ export const buildHarness = (overrides = {}) => {
   };
 
   const counters = {
-    loginFailKey: (login) => `fail:${login.toLowerCase()}`,
+    loginFailKey: (login, ip = "") => `fail:${login.toLowerCase()}:${ip}`,
     regStartKey: (ip) => `start:${ip}`,
     async increment(key) {
       const n = (state.counters.get(key) ?? 0) + 1;

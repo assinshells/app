@@ -34,12 +34,10 @@ export const TokenService = {
       throw new RefreshTokenInvalidException();
     }
 
-    const storedUserId = await TokenRepository.findUserIdByJti(payload.jti);
+    const storedUserId = await TokenRepository.consumeRefreshToken(payload.jti);
     if (!storedUserId || storedUserId !== String(payload.sub)) {
       throw new RefreshTokenInvalidException();
     }
-
-    await TokenRepository.deleteRefreshToken(payload.jti);
 
     const user = await UserRepository.findById(payload.sub);
     if (!user || !isCurrentVersion(payload, user)) {

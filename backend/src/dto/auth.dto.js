@@ -135,6 +135,7 @@ export const toUpdateStatusDto = (body) => ({
  */
 export const toUpdateEmailDto = (body) => ({
   email: body.email.trim(),
+  password: body.password,
 });
 
 /**

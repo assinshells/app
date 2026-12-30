@@ -293,6 +293,7 @@ export const AuthController = {
       const result = await AuthService.updateEmail({
         userId: req.userId,
         email: dto.email,
+        password: dto.password,
       });
       res.status(HTTP_STATUS.OK).json({ success: true, email: result.email });
     } catch (err) {

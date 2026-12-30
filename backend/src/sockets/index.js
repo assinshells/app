@@ -5,11 +5,13 @@ import { registerBlockSocket } from "./block.socket.js";
 import { registerFriendSocket } from "./friend.socket.js";
 import { registerModerationSocket } from "./moderation.socket.js";
 import { singleSessionGuard } from "./singleSession.js";
+import { connectionLimit } from "./command.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import logger from "../config/logger.js";
 
 export function initSockets(io) {
   io.use(socketAuthGuard);
+  io.use(connectionLimit());
   // ПІСЛЯ авторизації (потрібен socket.data.userId) і ДО події
   // "connection": старі сокети цього акаунта витісняються раніше, ніж
   // новий встигне зробити room:join.

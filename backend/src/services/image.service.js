@@ -1,5 +1,6 @@
 import { ImageRepository } from "../repositories/image.repository.js";
 import { ImageNotFoundException } from "../exceptions/chat.exceptions.js";
+import { RoomAccess } from "../modules/rooms/application/roomAccess.js";
 
 export const ImageService = {
   /**
@@ -23,6 +24,12 @@ export const ImageService = {
       if (image.owner_id !== uid && image.recipient_id !== uid) {
         throw new ImageNotFoundException();
       }
+    }
+
+    // Картинка кімнати доступна тим самим, кому доступна її історія.
+    if (image.scope === "room") {
+      if (!image.room) throw new ImageNotFoundException();
+      await RoomAccess.assertCanRead(userId, image.room);
     }
 
     return { mime: image.mime, data: image.data };

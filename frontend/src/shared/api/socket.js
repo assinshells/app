@@ -1,5 +1,6 @@
 import { io } from "socket.io-client";
 import { AuthSession } from "@shared/lib/authSession.js";
+import { refreshAccessToken } from "@shared/api/axios.js";
 
 // Порожньо = той самий origin. Шлях у URL Socket.IO означав би namespace,
 // тому VITE_API_URL тут не використовується.
@@ -21,4 +22,24 @@ export const chatSocket = io(socketUrl, {
 // відновить сесію, якщо ця вкладка вже має нову refresh-cookie).
 chatSocket.on("session:revoked", () => {
   if (!AuthSession.isRotating()) window.location.reload();
+});
+
+// Після відмови middleware socket.io-client сам НЕ повторює підключення
+// (socket.active === false) — робимо це тут.
+const RETRY_MS = 3000;
+const retryLater = () => setTimeout(() => chatSocket.connect(), RETRY_MS);
+
+chatSocket.on("connect_error", async (err) => {
+  if (chatSocket.active) return; // мережевий збій: клієнт перепідключиться сам
+  if (err.message !== "ACCESS_TOKEN_INVALID") {
+    retryLater();
+    return;
+  }
+  try {
+    await refreshAccessToken();
+    chatSocket.connect();
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) window.location.reload();
+    else retryLater();
+  }
 });

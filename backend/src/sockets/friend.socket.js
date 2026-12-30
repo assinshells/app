@@ -1,4 +1,4 @@
-import { safeOn } from "./safeOn.js";
+import { onCommand } from "./command.js";
 import { BaseException } from "../exceptions/base.exception.js";
 import { FriendService } from "../services/friend.service.js";
 import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
@@ -16,7 +16,7 @@ import logger from "../config/logger.js";
  * користувача).
  */
 export function registerFriendSocket(io, socket) {
-  safeOn(socket, SOCKET_EVENTS.FRIEND_LIST, async (_payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.FRIEND_LIST, async (_payload, ack) => {
     try {
       const friends = await FriendService.listFriends({ ownerId: socket.data.userId });
       if (typeof ack === "function") {
@@ -31,7 +31,7 @@ export function registerFriendSocket(io, socket) {
     }
   });
 
-  safeOn(socket, SOCKET_EVENTS.FRIEND_ADD, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.FRIEND_ADD, async (payload, ack) => {
     const targetLogin = typeof payload === "string" ? payload : payload?.login;
 
     try {
@@ -59,7 +59,7 @@ export function registerFriendSocket(io, socket) {
     }
   });
 
-  safeOn(socket, SOCKET_EVENTS.FRIEND_REMOVE, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.FRIEND_REMOVE, async (payload, ack) => {
     const targetLogin = typeof payload === "string" ? payload : payload?.login;
 
     try {

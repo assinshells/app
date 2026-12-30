@@ -1,4 +1,4 @@
-import { safeOn } from "./safeOn.js";
+import { onCommand } from "./command.js";
 import { RoomPresence } from "./presence.js";
 import { broadcastRoomUsers, broadcastRoomsState } from "./broadcast.js";
 import { UserRepository } from "../repositories/user.repository.js";
@@ -6,9 +6,7 @@ import { RoomBanRepository } from "../repositories/roomBan.repository.js";
 import { dmChannel } from "../constants/chat.constants.js";
 import { Toxicity } from "../services/toxicity.js";
 import * as rules from "../services/moderation.rules.js";
-
-export const getLocks = async (userId) =>
-  rules.toLocks(await RoomBanRepository.listByUser(userId));
+import { RoomAccess } from "../modules/rooms/application/roomAccess.js";
 
 /**
  * Прибирає всі сокети користувача із заборонених кімнат (на всіх інстансах).
@@ -29,7 +27,7 @@ export async function evict(io, userId, locks) {
 export function registerModerationSocket(io, socket) {
   // Роль щоразу читається з БД: її могли змінити після підключення.
   const on = (event, handler) =>
-    safeOn(socket, event, async (payload, ack) => {
+    onCommand(socket, event, async (payload, ack) => {
       const reply = typeof ack === "function" ? ack : () => {};
       const fail = (message) => reply({ success: false, message });
       const actor = await UserRepository.findById(socket.data.userId);
@@ -61,7 +59,7 @@ export function registerModerationSocket(io, socket) {
     });
     // Модератор забанив сам — лічильник попереджень починається з нуля.
     await Toxicity.resetStrikes(target.id);
-    const locks = await getLocks(target.id);
+    const locks = await RoomAccess.locksOf(target.id);
     await evict(io, target.id, locks);
     io.to(dmChannel(target.id)).emit("mod:locks", { locks, banned: { room, permanent } });
     reply({ success: true, message: `${target.login}: ${permanent ? "+бан" : "бан"} видано` });
@@ -70,7 +68,7 @@ export function registerModerationSocket(io, socket) {
   on("mod:unban", async ({ actor, target, reply, fail }) => {
     if (!rules.canBan(actor.role, target.role)) return fail("Недостатньо прав");
     await RoomBanRepository.lift(target.id, rules.canPermaBan(actor.role, target.role));
-    const locks = await getLocks(target.id);
+    const locks = await RoomAccess.locksOf(target.id);
     io.to(dmChannel(target.id)).emit("mod:locks", { locks });
     const left = locks.rooms.length ? " (+бан може зняти лише адмін)" : "";
     reply({ success: true, message: `${target.login}: обмеження знято${left}` });

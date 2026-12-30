@@ -21,7 +21,8 @@ const increment = async (key, windowSeconds) => {
 const read = async (key) => Number((await redisClient.get(key)) ?? 0);
 
 export const AttemptCounterRepository = {
-  loginFailKey: (login) => REDIS_KEYS.loginFail(sha(login.toLowerCase())),
+  // Без ip — загальний лічильник по логіну.
+  loginFailKey: (login, ip = "") => REDIS_KEYS.loginFail(sha(`${login.toLowerCase()}\n${ip}`)),
   regStartKey: (ip) => REDIS_KEYS.regStartIp(String(ip ?? "unknown")),
   increment,
   read,

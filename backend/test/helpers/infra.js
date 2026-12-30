@@ -14,10 +14,15 @@ import { randomUUID } from "node:crypto";
 export const TEST_REDIS_URL = process.env.TEST_REDIS_URL;
 export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 
+// У CI пропущений інтеграційний тест — це помилка, а не успіх.
+if (process.env.REQUIRE_INFRA && !(TEST_REDIS_URL && TEST_DATABASE_URL)) {
+  throw new Error("REQUIRE_INFRA задано, але немає TEST_REDIS_URL / TEST_DATABASE_URL");
+}
+
 export const skipRedis = TEST_REDIS_URL ? false : "TEST_REDIS_URL не задано";
 export const skipPg = TEST_DATABASE_URL ? false : "TEST_DATABASE_URL не задано";
 
-const OWN_PREFIXES = ["presence:", "rl:", "mod:", "quiz:", "session:"];
+const OWN_PREFIXES = ["presence:", "rl:", "mod:", "quiz:", "session:", "antispam:", "login_fail:", "reg_start_ip:"];
 
 /** Підключає singleton-клієнт проєкту до тестового Redis і чистить свої ключі. */
 export async function connectTestRedis() {

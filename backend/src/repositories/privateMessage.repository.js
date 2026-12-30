@@ -50,8 +50,8 @@ export const PrivateMessageRepository = {
   async findConversation(userIdA, userIdB, limit = 50) {
     const { rows } = await pool.query(
       `${SELECT_WITH_PARTIES}
-       WHERE (pm.sender_id = $1 AND pm.recipient_id = $2)
-          OR (pm.sender_id = $2 AND pm.recipient_id = $1)
+       WHERE LEAST(pm.sender_id, pm.recipient_id) = LEAST($1::int, $2::int)
+         AND GREATEST(pm.sender_id, pm.recipient_id) = GREATEST($1::int, $2::int)
        ORDER BY pm.created_at DESC, pm.id DESC
        LIMIT $3`,
       [userIdA, userIdB, limit],
@@ -68,7 +68,8 @@ export const PrivateMessageRepository = {
    */
   async findConversationsList(userId, limit = 50) {
     const { rows } = await pool.query(
-      `SELECT DISTINCT ON (other_user_id)
+      `SELECT * FROM (
+       SELECT DISTINCT ON (other_user_id)
          other_user_id,
          other_login,
          other_color,
@@ -109,10 +110,12 @@ export const PrivateMessageRepository = {
        -- збігтися (NOW() у Postgres фіксується один раз на транзакцію),
        -- id AUTOINCREMENT гарантовано однозначний.
        ORDER BY other_user_id, last_at DESC, id DESC
+       ) AS latest
+       ORDER BY last_at DESC
        LIMIT $2`,
       [userId, limit],
     );
-    return rows.sort((a, b) => new Date(b.last_at) - new Date(a.last_at));
+    return rows;
   },
 
   /**

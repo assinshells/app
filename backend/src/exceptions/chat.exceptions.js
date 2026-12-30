@@ -61,6 +61,12 @@ export class ImageValidationException extends BaseException {
   }
 }
 
+export class RoomLockedException extends BaseException {
+  constructor() {
+    super("Кімната закрита", HTTP_STATUS.FORBIDDEN, "ROOM_LOCKED");
+  }
+}
+
 export class ImageNotFoundException extends BaseException {
   constructor() {
     super(IMAGE_ERRORS.NOT_FOUND, HTTP_STATUS.NOT_FOUND, "IMAGE_NOT_FOUND");

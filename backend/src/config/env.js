@@ -32,6 +32,23 @@ function parseTrustProxy(raw) {
   return raw; // підмережі / ключові слова express: "loopback, 10.0.0.0/8"
 }
 
+const DEFAULT_SUPERADMIN_PASSWORD = "ChangeMe123!";
+
+// У production відомі з репозиторію значення рівнозначні відсутності захисту.
+function assertStrongSecrets(vars = process.env) {
+  if (vars.NODE_ENV !== "production") return;
+  const { JWT_ACCESS_SECRET: access, JWT_REFRESH_SECRET: refresh, SUPERADMIN_PASSWORD: admin } = vars;
+  const weak = (s) => !s || s.length < 32 || s.startsWith("change-me");
+  if (weak(access) || weak(refresh) || access === refresh) {
+    throw new Error(
+      "JWT_ACCESS_SECRET і JWT_REFRESH_SECRET мають бути різними, не з прикладу і не коротшими за 32 символи (openssl rand -hex 64).",
+    );
+  }
+  if (!admin || admin === DEFAULT_SUPERADMIN_PASSWORD || admin.length < 12) {
+    throw new Error("Задайте SUPERADMIN_PASSWORD: не з прикладу, щонайменше 12 символів.");
+  }
+}
+
 function assertRequiredEnv() {
   if (captchaEnabled && !process.env.TURNSTILE_SECRET_KEY) {
     throw new Error(
@@ -46,6 +63,7 @@ function assertRequiredEnv() {
         "Перевірте свій файл .env відносно backend/.env.example.",
     );
   }
+  assertStrongSecrets();
 }
 
 // CAPTCHA за замовчуванням увімкнена в production і вимкнена в dev/test;
@@ -133,9 +151,9 @@ export const env = {
   // змінити в .env для будь-якого оточення, відкритого назовні.
   superadmin: {
     login: getEnv("SUPERADMIN_LOGIN", "superadmin"),
-    password: getEnv("SUPERADMIN_PASSWORD", "ChangeMe123!"),
+    password: getEnv("SUPERADMIN_PASSWORD", DEFAULT_SUPERADMIN_PASSWORD),
     email: getEnv("SUPERADMIN_EMAIL") || undefined,
   },
 };
 
-export { assertRequiredEnv };
+export { assertRequiredEnv, assertStrongSecrets, DEFAULT_SUPERADMIN_PASSWORD };

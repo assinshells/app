@@ -1,8 +1,8 @@
-import { safeOn } from "./safeOn.js";
+import { onCommand, createQueue } from "./command.js";
 import { AntiSpam } from "../services/antispam.js";
 import { BaseException } from "../exceptions/base.exception.js";
 import { MessageService } from "../services/message.service.js";
-import { DEFAULT_ROOM, SOCKET_EVENTS, isValidRoom } from "../constants/chat.constants.js";
+import { SOCKET_EVENTS } from "../constants/chat.constants.js";
 import { STATUS_OPTIONS, COLOR_OPTIONS } from "../constants/auth.constants.js";
 import { RoomPresence } from "./presence.js";
 import { broadcastRoomUsers, broadcastRoomsState, broadcastSystemEvent } from "./broadcast.js";
@@ -11,125 +11,49 @@ import { handleFilterCommand } from "./filterCommands.js";
 import { AuthService } from "../services/auth.service.js";
 import { QuizService } from "../services/quiz.service.js";
 import { wasReplaced } from "./singleSession.js";
-import { getLocks } from "./moderation.socket.js";
-import { PRISON_ROOM, lockFor } from "../services/moderation.rules.js";
+import { createJoinRoom } from "../modules/rooms/application/joinRoom.js";
+import { RoomAccess } from "../modules/rooms/application/roomAccess.js";
 import logger from "../config/logger.js";
 
-/**
- * joinRoom — переводить socket з поточної кімнати (якщо є) у цільову:
- * оновлює і Socket.IO room (потрібна для розсилки message:new лише
- * учасникам кімнати), і presence-реєстр (потрібен для підрахунку "хто
- * онлайн"), потім повертає знімок (історія повідомлень + учасники) —
- * це єдина відповідь на room:join, другий окремий запит історії не потрібен.
- *
- * Системні події (вхід/перехід) НЕ розсилаються звідси напряму —
- * функція лише ЗБИРАЄ їх у systemEvents і повертає викликаючому
- * коду (див. SOCKET_EVENTS.ROOM_JOIN нижче), щоб той розіслав їх уже
- * ПІСЛЯ відправлення ack з історією. Це важливо: якщо розіслати їх
- * раніше за ack, клієнт отримає live-подію "зайшов" раніше,
- * ніж ack зі знімком історії, а обробник ack безумовно робить
- * setMessages(result.messages) — це стерло б уже відмальоване
- * системне повідомлення (гонка станів, через яку воно "блимало" і
- * зникало).
- */
-async function joinRoom(io, socket, requestedRoom) {
-  const wantedRoom = isValidRoom(requestedRoom) ? requestedRoom : DEFAULT_ROOM;
-  // Єдина точка входу в кімнати — тут і перевіряються бани.
-  const locks = await getLocks(socket.data.userId);
-  const blocked = lockFor(locks, wantedRoom);
-  const targetRoom = blocked ? PRISON_ROOM : wantedRoom;
+const joinRoom = createJoinRoom({
+  access: RoomAccess,
+  presence: RoomPresence,
+  history: (room) => MessageService.getHistory({ room }),
+});
 
-  const previousRoom = await RoomPresence.getSocketRoom(socket.id);
-  const systemEvents = [];
-
-  if (previousRoom !== targetRoom) {
-    if (previousRoom) {
-      socket.leave(previousRoom);
-      await RoomPresence.leave(previousRoom, socket.id);
-      // Сам сокет, що йде, уже не перебуває в Socket.IO room previousRoom
-      // (socket.leave вище), тому цей emit до нього не долетить — якщо
-      // він був останнім у кімнаті, отримувачів у події взагалі 0, і
-      // це нормально: актуальний (у т.ч. нульовий) лічильник тому, хто
-      // йде, доставить broadcastRoomsState(io) нижче — той завжди явно
-      // включає count: 0 для спорожнілої кімнати (див. presence.js).
-      await broadcastRoomUsers(io, previousRoom);
-
-      // "Перейшов у кімнату X" — бачать ЛИШЕ ті, хто залишився в
-      // СТАРІЙ кімнаті (scopeRoom = previousRoom); сам той, хто переходить,
-      // цього вже не побачить (він вийшов з previousRoom рядком вище) —
-      // і це правильно, йому за мить прийде своє "зайшов" в нову.
-      systemEvents.push({
-        scopeRoom: previousRoom,
-        payload: {
-          event: "switch",
-          login: socket.data.login,
-          gender: socket.data.gender,
-          color: socket.data.color,
-          room: targetRoom,
-        },
-      });
-    }
-
-    socket.join(targetRoom);
-    await RoomPresence.join(targetRoom, socket.id, {
-      id: socket.data.userId,
-      login: socket.data.login,
-      gender: socket.data.gender,
-      color: socket.data.color,
-      status: socket.data.status,
-    });
-    await broadcastRoomUsers(io, targetRoom);
-    await broadcastRoomsState(io);
-
-    // "Зайшов у кімнату" — бачать УСІ, хто зараз у цільовій
-    // кімнаті (включно з самим тим, хто увійшов, він вже participant
-    // targetRoom після socket.join вище), незалежно від того, перший
-    // це вхід за сесію чи перехід з іншої кімнати — повідомлення однакове.
-    systemEvents.push({
-      scopeRoom: targetRoom,
-      payload: {
-        event: "join",
-        login: socket.data.login,
-        gender: socket.data.gender,
-        color: socket.data.color,
-        room: targetRoom,
-      },
-    });
-  }
-
-  const [messages, users] = await Promise.all([
-    MessageService.getHistory({ room: targetRoom }),
-    RoomPresence.listUsers(targetRoom),
-  ]);
-
+/** Адаптер сокета для сценарію входу (modules/rooms/application/joinRoom.js). */
+const toMember = (io, socket) => {
+  const { userId, login, gender, color, status } = socket.data;
   return {
-    snapshot: {
-      room: targetRoom,
-      locks,
-      blocked,
-      messages,
-      users,
-      count: users.length,
-    },
-    systemEvents,
+    socketId: socket.id,
+    userId,
+    profile: { id: userId, login, gender, color, status },
+    enter: (room) => socket.join(room),
+    leave: (room) => socket.leave(room),
+    roomUsersChanged: (room) => broadcastRoomUsers(io, room),
+    roomsChanged: () => broadcastRoomsState(io),
   };
-}
+};
 
 export function registerChatSocket(io, socket) {
+  // Вхід, зміна статусу й відключення одного сокета виконуються по черзі:
+  // паралельні room:join інакше читали б ту саму "попередню кімнату".
+  const serial = createQueue();
+
   // Кімната за замовчуванням НЕ призначається автоматично — клієнт явно
   // запитує room:join одразу після connect (див. useChatSocket на
   // фронтенді). Так presence-реєстр завжди відображає реальний намір
   // клієнта, а не серверне припущення про те, в якій кімнаті він "повинен" бути.
-  safeOn(socket, SOCKET_EVENTS.ROOM_JOIN, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.ROOM_JOIN, async (payload, ack) => {
     const room = typeof payload === "string" ? payload : payload?.room;
 
     try {
-      const { snapshot, systemEvents } = await joinRoom(io, socket, room);
+      const { snapshot, systemEvents } = await joinRoom(toMember(io, socket), room);
       if (typeof ack === "function") {
         ack({ success: true, ...snapshot });
       }
 
-      // Див. коментар у joinRoom: розсилаємо ЛИШЕ після ack, щоб
+      // Див. modules/rooms/application/joinRoom.js: розсилаємо ЛИШЕ після ack, щоб
       // клієнт встиг застосувати історію раніше, ніж отримає живе
       // "зайшов"/"перейшов" — інакше воно було б стерто
       // безумовним setMessages(result.messages) в обробнику ack.
@@ -149,9 +73,9 @@ export function registerChatSocket(io, socket) {
         });
       }
     }
-  });
+  }, { queue: serial });
 
-  safeOn(socket, SOCKET_EVENTS.MESSAGE_SEND, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.MESSAGE_SEND, async (payload, ack) => {
     const respond = (result) => {
       if (typeof ack === "function") {
         ack(result);
@@ -220,7 +144,7 @@ export function registerChatSocket(io, socket) {
         message: err.message,
       });
     }
-  });
+  }, { errorEvent: SOCKET_EVENTS.MESSAGE_ERROR });
 
   // status:update — зміна статусу доступності (таб "Налаштування")
   // без переходу в іншу кімнату. На відміну від кольору (PATCH
@@ -229,7 +153,7 @@ export function registerChatSocket(io, socket) {
   // цю кімнату — тому персистимо в БД (AuthService.updateStatus, той
   // самий шлях, що й REST PATCH /api/auth/status) І точково оновлюємо
   // presence-запис поточної кімнати цього сокета.
-  safeOn(socket, SOCKET_EVENTS.STATUS_UPDATE, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.STATUS_UPDATE, async (payload, ack) => {
     const status = typeof payload === "string" ? payload : payload?.status;
     const respond = (result) => {
       if (typeof ack === "function") ack(result);
@@ -264,14 +188,14 @@ export function registerChatSocket(io, socket) {
         message: "Не вдалося оновити статус",
       });
     }
-  });
+  }, { queue: serial });
 
   // color:update — зміна кольору тексту (панель "Зовнішній вигляд").
   // REST PATCH /api/auth/color лише пише в БД, а колір повідомлень
   // береться із socket.data.color (виставляється один раз при
   // підключенні, див. guards/socketAuth.guard.js) — тому без цього
   // обробника новий колір діяв би лише після перепідключення.
-  safeOn(socket, SOCKET_EVENTS.COLOR_UPDATE, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.COLOR_UPDATE, async (payload, ack) => {
     const color = typeof payload === "string" ? payload : payload?.color;
     const respond = (result) => {
       if (typeof ack === "function") ack(result);
@@ -304,7 +228,7 @@ export function registerChatSocket(io, socket) {
 
   // textStyle:update — жирний/курсивний текст ("Зовнішній вигляд"),
   // той самий принцип, що й color:update: БД + socket.data.
-  safeOn(socket, SOCKET_EVENTS.TEXT_STYLE_UPDATE, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.TEXT_STYLE_UPDATE, async (payload, ack) => {
     const respond = (result) => {
       if (typeof ack === "function") ack(result);
     };
@@ -345,7 +269,7 @@ export function registerChatSocket(io, socket) {
     }
   });
 
-  socket.on("disconnect", async () => {
+  socket.on("disconnect", () => serial(async () => {
     try {
       const room = await RoomPresence.getSocketRoom(socket.id);
       if (!room) return;
@@ -371,5 +295,5 @@ export function registerChatSocket(io, socket) {
     } catch (err) {
       logger.warn(`disconnect-обробка не вдалася для сокета ${socket.id}: ${err.message}`);
     }
-  });
+  }));
 }

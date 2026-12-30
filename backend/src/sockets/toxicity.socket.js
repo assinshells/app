@@ -1,7 +1,8 @@
 // Застосування фільтра в чаті: попередження від бота, на третьому — «Бєспрєдєл».
 import { RoomPresence } from "./presence.js";
 import { broadcastSystemEvent } from "./broadcast.js";
-import { getLocks, evict } from "./moderation.socket.js";
+import { evict } from "./moderation.socket.js";
+import { RoomAccess } from "../modules/rooms/application/roomAccess.js";
 import { Toxicity } from "../services/toxicity.js";
 import { STRIKE_LIMIT } from "../services/toxicity.service.js";
 import { ModBot } from "../services/modBot.service.js";
@@ -50,7 +51,7 @@ export async function assertClean(io, socket, { room, text, refs }) {
 
   await Toxicity.resetStrikes(userId);
   await RoomBanRepository.add({ userId, room, minutes: BAN_MINUTES, permanent: false, issuedBy: bot.id });
-  const locks = await getLocks(userId);
+  const locks = await RoomAccess.locksOf(userId);
   await evict(io, userId, locks);
   if (room !== PRISON_ROOM) {
     broadcastSystemEvent(io, room, { event: "switch", login, gender: socket.data.gender, color: socket.data.color, room: PRISON_ROOM });

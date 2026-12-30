@@ -21,6 +21,7 @@ export function EmailView({ onBack }) {
   const savedEmail = (email ?? "").trim();
   const [text, setText] = useState(() => email ?? "");
   const [touched, setTouched] = useState(false);
+  const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -30,11 +31,11 @@ export function EmailView({ onBack }) {
   const showInvalid = touched && trimmed !== "" && !isValid;
 
   const handleSave = async () => {
-    if (!isChanged || !isValid || saving) return;
+    if (!isChanged || !isValid || !password || saving) return;
     setSaving(true);
     setError("");
     try {
-      const result = await updateEmail(trimmed);
+      const result = await updateEmail(trimmed, password);
       setEmail(result.email);
       onBack();
     } catch (err) {
@@ -51,7 +52,7 @@ export function EmailView({ onBack }) {
         <button
           type="button"
           className="btn btn-primary font-bold w-full"
-          disabled={!isChanged || !isValid || saving}
+          disabled={!isChanged || !isValid || !password || saving}
           onClick={handleSave}
         >
           {saving ? "Зберігаємо..." : "Зберегти"}
@@ -81,6 +82,18 @@ export function EmailView({ onBack }) {
             Введіть дійсну ел. адресу
           </div>
         )}
+
+        <label htmlFor="email-password" className="mt-4 mb-2 text-(--ui-secondary-color) text-[0.875em] block">
+          Поточний пароль
+        </label>
+        <input
+          id="email-password"
+          type="password"
+          className="form-control"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
 
         <div className="text-(--ui-secondary-color) text-[0.875em] mt-2">
           Ел. адреса потрібна лише для відновлення пароля і ніде не

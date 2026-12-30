@@ -1,4 +1,4 @@
-import { safeOn } from "./safeOn.js";
+import { onCommand } from "./command.js";
 import { BaseException } from "../exceptions/base.exception.js";
 import { BlockService } from "../services/block.service.js";
 import { FriendService } from "../services/friend.service.js";
@@ -21,7 +21,7 @@ import logger from "../config/logger.js";
  * бекенді (див. services/privateMessage.service.js).
  */
 export function registerBlockSocket(io, socket) {
-  safeOn(socket, SOCKET_EVENTS.BLOCK_LIST, async (_payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.BLOCK_LIST, async (_payload, ack) => {
     try {
       const blocked = await BlockService.listBlocked({ blockerId: socket.data.userId });
       if (typeof ack === "function") {
@@ -36,7 +36,7 @@ export function registerBlockSocket(io, socket) {
     }
   });
 
-  safeOn(socket, SOCKET_EVENTS.BLOCK_ADD, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.BLOCK_ADD, async (payload, ack) => {
     const targetLogin = typeof payload === "string" ? payload : payload?.login;
 
     try {
@@ -79,7 +79,7 @@ export function registerBlockSocket(io, socket) {
     }
   });
 
-  safeOn(socket, SOCKET_EVENTS.BLOCK_REMOVE, async (payload, ack) => {
+  onCommand(socket, SOCKET_EVENTS.BLOCK_REMOVE, async (payload, ack) => {
     const targetLogin = typeof payload === "string" ? payload : payload?.login;
 
     try {

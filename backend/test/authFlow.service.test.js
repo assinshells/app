@@ -73,21 +73,30 @@ describe("Авторизація (крок 1: логін/пароль)", () => {
     assert.throws(() => validateLoginRequest({ login: { $ne: 1 }, password: "secret1" }), ValidationException);
   });
 
-  test("6. Перебір пароля — після ліміту невдалих спроб вхід блокується", async () => {
+  test("6. Перебір пароля — після ліміту з однієї IP вхід з неї блокується", async () => {
     const h = buildHarness();
     await seedUser(h);
+    const login = (password, ip) =>
+      h.service.loginOrStartRegistration({ login: "alice", password, ip });
     for (let i = 0; i < 3; i++) {
-      await assert.rejects(
-        h.service.loginOrStartRegistration({ login: "alice", password: `bad-pass-${i}`, ip: "3.3.3.3" }),
-        AuthenticationException,
-      );
+      await assert.rejects(login(`bad-pass-${i}`, "3.3.3.3"), AuthenticationException);
     }
-    // навіть правильний пароль тепер не проходить, поки не спливе вікно
-    await assert.rejects(
-      h.service.loginOrStartRegistration({ login: "Alice", password: "secret1", ip: "9.9.9.9" }),
-      RateLimitException,
-    );
+    // з тієї ж адреси навіть правильний пароль не проходить
+    await assert.rejects(login("secret1", "3.3.3.3"), RateLimitException);
     assert.equal(h.state.tokenCalls.length, 0);
+    // чужі спроби не блокують власника з іншої адреси
+    await login("secret1", "9.9.9.9");
+    assert.equal(h.state.tokenCalls.length, 1);
+  });
+
+  test("6а. Розподілений перебір упирається в загальний ліміт логіна", async () => {
+    const h = buildHarness();
+    await seedUser(h);
+    const login = (password, ip) => h.service.loginOrStartRegistration({ login: "alice", password, ip });
+    for (let i = 0; i < 30; i++) {
+      await assert.rejects(login("bad-pass", `10.0.0.${i}`), AuthenticationException);
+    }
+    await assert.rejects(login("bad-pass", "10.0.1.1"), RateLimitException);
   });
 
   test("Ліміт стартів реєстрації з однієї IP", async () => {

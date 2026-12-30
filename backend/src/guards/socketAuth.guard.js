@@ -1,5 +1,6 @@
 import { TokenProvider, isCurrentVersion } from "../providers/token.provider.js";
 import { UserRepository } from "../repositories/user.repository.js";
+import logger from "../config/logger.js";
 
 /**
  * socketAuthGuard — Socket.IO middleware (io.use).
@@ -17,7 +18,12 @@ export const socketAuthGuard = async (socket, next) => {
     const token = socket.handshake.auth?.token;
     if (!token) return next(new Error("ACCESS_TOKEN_INVALID"));
 
-    const payload = TokenProvider.verifyAccessToken(token);
+    let payload;
+    try {
+      payload = TokenProvider.verifyAccessToken(token);
+    } catch {
+      return next(new Error("ACCESS_TOKEN_INVALID"));
+    }
     const user = await UserRepository.findById(payload.sub);
     if (!user || !isCurrentVersion(payload, user)) {
       return next(new Error("ACCESS_TOKEN_INVALID"));
@@ -33,7 +39,9 @@ export const socketAuthGuard = async (socket, next) => {
     socket.data.status = user.status;
     socket.data.role = user.role;
     next();
-  } catch {
-    next(new Error("ACCESS_TOKEN_INVALID"));
+  } catch (err) {
+    // Збій БД — не проблема токена: клієнт має просто повторити спробу.
+    logger.warn(`socketAuthGuard: ${err.message}`);
+    next(new Error("SERVER_UNAVAILABLE"));
   }
 };
