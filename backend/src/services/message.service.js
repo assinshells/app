@@ -53,6 +53,14 @@ export const MessageService = {
     return rows.map(toMessageDto);
   },
 
+  /** Сторінка повідомлень, старіших за before. */
+  async getOlder({ room, before }) {
+    const size = CHAT_LIMITS.HISTORY_DEFAULT_LIMIT;
+    // +1 рядок показує, чи є ще старіші.
+    const rows = await MessageRepository.findRecent(room, size + 1, before);
+    return { messages: rows.slice(-size).map(toMessageDto), hasMore: rows.length > size };
+  },
+
   async resolveAuthorLogin(userId) {
     const user = await UserRepository.findById(userId);
     return user?.login ?? null;

@@ -180,6 +180,32 @@ export const useDmStore = create((set, get) => ({
    * _loadHistory — фактичний запит повної історії листування через
    * dm:open і запис результату в conversations[login].
    */
+  loadOlder: async (login) => {
+    const convo = get().conversations[login];
+    const before = convo?.messages[0]?.id;
+    if (!before || convo.loadingOlder) return;
+
+    const patch = (changes) =>
+      set((state) => ({
+        conversations: {
+          ...state.conversations,
+          [login]: { ...state.conversations[login], ...changes(state.conversations[login]) },
+        },
+      }));
+
+    patch(() => ({ loadingOlder: true }));
+    const result = await emitWithAck("dm:history", { login, before });
+    patch((current) => {
+      if (!result?.success) return { loadingOlder: false };
+      const known = new Set(current.messages.map((m) => m.id));
+      return {
+        loadingOlder: false,
+        hasOlder: result.hasMore,
+        messages: [...result.messages.filter((m) => !known.has(m.id)), ...current.messages],
+      };
+    });
+  },
+
   _loadHistory: async (login, color) => {
     const result = await emitWithAck(DM_OPEN, { login });
 
@@ -207,6 +233,7 @@ export const useDmStore = create((set, get) => ({
             lastMessage: current?.lastMessage,
             loading: false,
             loaded: true,
+            hasOlder: result.messages.length >= 50,
             unreadCount: 0,
             // blocked — заблокована відправка в цьому діалозі (в один
             // із двох боків, див. backend privateMessage.service.js):

@@ -43,6 +43,9 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
     activeRoom,
     switchRoom,
     messages,
+    hasOlder,
+    loadingOlder,
+    loadOlder,
     connected,
     roomCounts,
     roomUsers,
@@ -346,6 +349,9 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
           )}
           <ChatConversation
             messages={visibleMessages}
+            hasOlder={hasOlder}
+            loadingOlder={loadingOlder}
+            onLoadOlder={loadOlder}
             currentUser={login}
             onNicknameClick={handleNicknameClick}
             onTimeClick={handleTimeClick}

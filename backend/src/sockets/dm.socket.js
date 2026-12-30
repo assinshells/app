@@ -25,6 +25,16 @@ export function registerDmSocket(io, socket) {
   // логіном), запитується при відкритті вкладки в DirectMessagesModal.
   // Аналог room:join для DM, тільки без побічних ефектів на presence —
   // відкрити діалог не означає "увійти" кудись, це просто читання історії.
+  onCommand(socket, SOCKET_EVENTS.DM_HISTORY, async (payload, ack) => {
+    const before = String(payload?.before ?? "");
+    const otherLogin = payload?.login;
+    if (typeof otherLogin !== "string" || !/^\d{1,18}$/.test(before)) {
+      return ack?.({ success: false, code: "INVALID_PAYLOAD", message: "Некоректний запит" });
+    }
+    const page = await PrivateMessageService.getOlder({ userId: socket.data.userId, otherLogin, before });
+    ack?.({ success: true, ...page });
+  });
+
   onCommand(socket, SOCKET_EVENTS.DM_OPEN, async (payload, ack) => {
     const login = typeof payload === "string" ? payload : payload?.login;
 

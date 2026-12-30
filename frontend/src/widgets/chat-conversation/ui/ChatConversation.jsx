@@ -9,6 +9,7 @@ import { getSystemVerb, hasRoomLink } from "@shared/lib/systemMessage.js";
 import { ROOMS_BY_ID } from "@features/chat/constants/rooms.constants.js";
 import { AppScrollbar } from "@shared/ui/scrollbar";
 import { ChatImageButton } from "@shared/ui/image-viewer";
+import { useKeepScrollOnPrepend } from "@shared/lib/useKeepScrollOnPrepend.js";
 
 const TIME_PREFIX = /^\[(\d{2}:\d{2}:\d{2}(?:, \d{2}:\d{2}:\d{2})*)\](?:\s+|$)/;
 const MENTION_PREFIX = /^@(\S+)(?:\s+|$)/;
@@ -155,7 +156,7 @@ function SystemMessageRow({ message, currentUser, onNicknameClick, onRoomClick, 
   ) : null;
 
   return (
-    <div className="message message-system">
+    <div className="message message-system" data-message-id={message.id}>
       <div className="message-content">
         <span className="message-time">{timeLabel}</span>{" "}
         {message.event === "join" && (
@@ -195,6 +196,9 @@ export function ChatConversation({
   selectedNicknames = [],
   selectedTimeIds = [],
   roomUsers = [],
+  hasOlder = false,
+  loadingOlder = false,
+  onLoadOlder,
 }) {
   const endRef = useRef(null);
   const listRef = useRef(null);
@@ -274,7 +278,11 @@ export function ChatConversation({
     const first = messages[0];
     const last = messages.at(-1);
     const seen = lastSeenRef.current;
-    const roomChanged = seen.firstId !== (first?.id ?? null);
+    // Історію замінено (інша кімната, перепідключення). Догрузка старіших
+    // лишає колишнє перше повідомлення у списку.
+    const roomChanged = seen.firstId
+      ? !messages.some((m) => m.id === seen.firstId)
+      : Boolean(first);
     const ownNew = last?.author === currentUser && last?.id !== seen.lastId;
     lastSeenRef.current = { firstId: first?.id ?? null, lastId: last?.id ?? null };
 
@@ -282,10 +290,27 @@ export function ChatConversation({
     if (!pausedRef.current) endRef.current?.scrollIntoView({ block: "end" });
   }, [messages, currentUser, updatePaused]);
 
+  useKeepScrollOnPrepend(rootRef, messages[0]?.id ?? null);
+
+  const handleLoadOlder = () => {
+    const scroller = getScroller();
+    // Без паузи автопрокрутка одразу повернула б читача вниз.
+    if (scroller && scroller.scrollHeight > scroller.clientHeight) updatePaused(true);
+    onLoadOlder?.();
+  };
+
   return (
     <div className="chat-conversation-wrap">
     <AppScrollbar className="chat-conversation">
       <div className="chat-messages" ref={rootRef}>
+
+        {hasOlder && (
+          <div className="text-center">
+            <button type="button" className="btn btn-link btn-sm" onClick={handleLoadOlder} disabled={loadingOlder}>
+              {loadingOlder ? "Завантаження…" : "Показати старіші"}
+            </button>
+          </div>
+        )}
 
         {messages.length === 0 ? (
           <div className="chat-empty-state">

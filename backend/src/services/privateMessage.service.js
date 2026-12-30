@@ -68,6 +68,16 @@ export const PrivateMessageService = {
     };
   },
 
+  /** Старіші за before повідомлення діалогу. Нічого не позначає прочитаним. */
+  async getOlder({ userId, otherLogin, before }) {
+    const other = await UserRepository.findByLogin(otherLogin);
+    if (!other) return { messages: [], hasMore: false };
+
+    const size = DM_LIMITS.HISTORY_DEFAULT_LIMIT;
+    const rows = await PrivateMessageRepository.findConversation(userId, other.id, size + 1, before);
+    return { messages: rows.slice(-size).map(toPrivateMessageDto), hasMore: rows.length > size };
+  },
+
   /**
    * getConversation — історія листування з конкретним співрозмовником
    * (за логіном). otherLogin не знайдено -> порожня історія (не помилка:

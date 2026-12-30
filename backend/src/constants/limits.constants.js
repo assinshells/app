@@ -9,6 +9,8 @@ export const COMMAND_LIMITS = Object.freeze({
   connect: limit(20, 0.2),
   "room:join": limit(10, 1),
   "message:send": limit(20, 2),
+  "room:history": limit(10, 2),
+  "dm:history": limit(10, 2),
   "status:update": limit(10, 0.5),
   "color:update": limit(10, 0.5),
   "textStyle:update": limit(10, 0.5),

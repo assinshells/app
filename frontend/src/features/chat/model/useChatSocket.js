@@ -9,6 +9,8 @@ const MESSAGE_NEW = "message:new";
 const MESSAGE_SEND = "message:send";
 const ROOM_KEY = "userRoom";
 const ROOM_JOIN = "room:join";
+const ROOM_HISTORY = "room:history";
+const HISTORY_PAGE = 50; // як CHAT_LIMITS.HISTORY_DEFAULT_LIMIT на сервері
 const ROOM_USERS = "room:users";
 const ROOMS_STATE = "rooms:state";
 const SYSTEM_EVENT = "system:event";
@@ -44,6 +46,9 @@ export function useChatSocket({ enabled, initialRoom }) {
   const [messages, setMessages] = useState([]);
   const [connected, setConnected] = useState(chatSocket.connected);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [olderExhausted, setOlderExhausted] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const loadingOlderRef = useRef(false);
   const [roomCounts, setRoomCounts] = useState({});
   const [roomUsers, setRoomUsers] = useState([]);
 
@@ -71,6 +76,7 @@ export function useChatSocket({ enabled, initialRoom }) {
       useModerationStore.getState().setLocks(result.locks);
       if (result.blocked) useModerationStore.getState().showBlocked(result.blocked);
       setMessages(result.messages ?? []);
+      setOlderExhausted((result.messages?.length ?? 0) < HISTORY_PAGE);
       setRoomUsers(result.users ?? []);
       setRoomCounts((prev) => ({ ...prev, [result.room]: result.count }));
       setJoinError(null);
@@ -197,6 +203,29 @@ export function useChatSocket({ enabled, initialRoom }) {
     [applyJoinOutcome],
   );
 
+  const oldestId = messages.find((m) => m.type !== "system")?.id ?? null;
+
+  const loadOlder = useCallback(() => {
+    if (!oldestId || loadingOlderRef.current || !chatSocket.connected) return;
+
+    const room = activeRoomRef.current;
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+    chatSocket.timeout(10_000).emit(ROOM_HISTORY, { before: oldestId }, (err, result) => {
+      loadingOlderRef.current = false;
+      setLoadingOlder(false);
+      // Поки чекали, користувач міг перейти в іншу кімнату.
+      if (err || !result?.success || result.room !== room || room !== activeRoomRef.current) return;
+
+      setMessages((prev) => {
+        if (!prev.some((m) => m.id === oldestId)) return prev; // історію замінено
+        const known = new Set(prev.map((m) => m.id));
+        return [...result.messages.filter((m) => !known.has(m.id)), ...prev];
+      });
+      setOlderExhausted(!result.hasMore);
+    });
+  }, [oldestId]);
+
   // Свідоме повернення в цю вкладку: нове підключення витісне іншу сесію.
   const reclaimSession = useCallback(() => {
     setSessionReplaced(false);
@@ -313,6 +342,9 @@ export function useChatSocket({ enabled, initialRoom }) {
     activeRoom,
     switchRoom,
     messages,
+    hasOlder: !olderExhausted && oldestId !== null,
+    loadingOlder,
+    loadOlder,
     connected,
     historyLoaded,
     roomCounts,

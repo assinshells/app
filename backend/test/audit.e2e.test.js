@@ -252,3 +252,49 @@ test("старі картинки стираються, повідомлення
   );
   assert.equal(await get(stranger), 403);
 });
+
+test("догрузка історії: без пропусків і дублів, чужий курсор нічого не дає", { skip }, async () => {
+  const me = await register("reader");
+  await register("writer");
+  const [myId, otherId] = [await userId("reader"), await userId("writer")];
+  // Трійки з однаковим часом перевіряють, що курсор враховує й id.
+  await db.pool.query(
+    `INSERT INTO messages (author_id, room, text, created_at)
+     SELECT $1, 'sumy', 'm' || g, NOW() - INTERVAL '1 day' + make_interval(secs => g / 3) FROM generate_series(1, 130) g`,
+    [myId],
+  );
+  await db.pool.query(
+    `INSERT INTO private_messages (sender_id, recipient_id, text, created_at)
+     SELECT $1, $2, 'd' || g, NOW() - INTERVAL '1 day' + make_interval(secs => g / 3) FROM generate_series(1, 120) g`,
+    [otherId, myId],
+  );
+  const sock = await open(me);
+
+  const walk = async (first, next) => {
+    let all = first;
+    let hasMore = true;
+    while (hasMore) {
+      const page = await next(all[0].id);
+      assert.equal(page.success, true);
+      all = [...page.messages, ...all];
+      hasMore = page.hasMore;
+    }
+    return all.map((m) => m.text);
+  };
+  const expected = (prefix, n) => Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`);
+
+  const joined = await ask(sock, "room:join", { room: "sumy" });
+  assert.deepEqual(await walk(joined.messages, (before) => ask(sock, "room:history", { before })), expected("m", 130));
+
+  const dm = await ask(sock, "dm:open", { login: "writer" });
+  assert.deepEqual(
+    await walk(dm.messages, (before) => ask(sock, "dm:history", { login: "writer", before })),
+    expected("d", 120),
+  );
+
+  // id з іншої кімнати чи чужого діалогу як курсор не працює
+  const foreign = (await db.pool.query("SELECT id::text FROM messages WHERE room = 'general' LIMIT 1")).rows[0]?.id ?? "1";
+  assert.deepEqual((await ask(sock, "room:history", { before: foreign })).messages, []);
+  assert.deepEqual((await ask(sock, "dm:history", { login: "nobody", before: "1" })).messages, []);
+  assert.equal((await ask(sock, "room:history", { before: "1; drop" })).success, false);
+});

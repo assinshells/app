@@ -6,6 +6,7 @@ import { ChatComposer } from "@widgets/chat-composer";
 import { AppScrollbar } from "@shared/ui/scrollbar";
 import { ChatImageButton } from "@shared/ui/image-viewer";
 import { formatMessageTime } from "@shared/lib/message.js";
+import { useKeepScrollOnPrepend } from "@shared/lib/useKeepScrollOnPrepend.js";
 
 /**
  * PrivateChat — листування з одним співрозмовником у правій частині
@@ -21,14 +22,21 @@ export function PrivateChat({ login }) {
   const convo = useDmStore((state) => state.conversations[login]);
   const sendMessage = useDmStore((state) => state.sendMessage);
 
+  const loadOlder = useDmStore((state) => state.loadOlder);
+
   const endRef = useRef(null);
+  const listRef = useRef(null);
+  useKeepScrollOnPrepend(listRef, convo?.messages?.[0]?.id ?? null);
+
+  const lastId = convo?.messages?.at(-1)?.id;
 
   // Автопрокрутка до останнього повідомлення — той самий патерн, що й
   // у ChatConversation (порожній якір у кінці
   // списку + scrollIntoView без анімації).
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [login, convo?.messages?.length]);
+    // Саме останнє повідомлення: догрузка старіших не повинна прокручувати вниз.
+  }, [login, lastId]);
 
   // ChatComposer очікує відхилений проміс, щоб повернути текст і картинку
   // в поле та показати причину.
@@ -49,7 +57,19 @@ export function PrivateChat({ login }) {
     <div className="private-chat">
       <div className="private-chat-messages">
         <AppScrollbar>
-          <div className="private-chat-messages-list">
+          <div className="private-chat-messages-list" ref={listRef}>
+            {convo?.hasOlder && (
+              <div className="text-center">
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm"
+                  onClick={() => loadOlder(login)}
+                  disabled={convo.loadingOlder}
+                >
+                  {convo.loadingOlder ? "Завантаження…" : "Показати старіші"}
+                </button>
+              </div>
+            )}
             {convo?.loading ? (
               <div className="private-chat-empty">Завантаження…</div>
             ) : !convo || convo.messages.length === 0 ? (
@@ -60,6 +80,7 @@ export function PrivateChat({ login }) {
               convo.messages.map((message) => (
                 <div
                   key={message.id}
+                  data-message-id={message.id}
                   className={`private-chat-message ${
                     message.sender === currentUser ? "is-own" : "is-other"
                   }`}

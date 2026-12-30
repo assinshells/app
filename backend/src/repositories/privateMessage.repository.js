@@ -47,14 +47,22 @@ export const PrivateMessageRepository = {
    * у 0000_baseline.sql, який побудований через LEAST/GREATEST саме під цей
    * запит).
    */
-  async findConversation(userIdA, userIdB, limit = 50) {
+  async findConversation(userIdA, userIdB, limit = 50, before = null) {
+    // Курсор мусить належати цьому ж діалогу.
+    const cursor = `(SELECT created_at FROM private_messages WHERE id = $4
+      AND LEAST(sender_id, recipient_id) = LEAST($1::int, $2::int)
+      AND GREATEST(sender_id, recipient_id) = GREATEST($1::int, $2::int))`;
+    const older = before
+      ? `AND pm.created_at <= ${cursor} AND (pm.created_at, pm.id) < (${cursor}, $4::bigint)`
+      : "";
     const { rows } = await pool.query(
       `${SELECT_WITH_PARTIES}
        WHERE LEAST(pm.sender_id, pm.recipient_id) = LEAST($1::int, $2::int)
          AND GREATEST(pm.sender_id, pm.recipient_id) = GREATEST($1::int, $2::int)
+         ${older}
        ORDER BY pm.created_at DESC, pm.id DESC
        LIMIT $3`,
-      [userIdA, userIdB, limit],
+      before ? [userIdA, userIdB, limit, before] : [userIdA, userIdB, limit],
     );
     return rows.reverse();
   },

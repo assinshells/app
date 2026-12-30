@@ -135,6 +135,7 @@ export const SOCKET_EVENTS = Object.freeze({
   // Клієнт явно запитує вступ до кімнати (у т.ч. одразу після
   // конекту — кімната за замовчуванням не призначається автоматично).
   ROOM_JOIN: "room:join",
+  ROOM_HISTORY: "room:history",
   // Розсилається всім у конкретній room при зміні її складу —
   // актуальний список учасників (зі статтю) та їх кількість.
   ROOM_USERS: "room:users",
@@ -169,6 +170,7 @@ export const SOCKET_EVENTS = Object.freeze({
   // Особисті повідомлення (DM) — окремий канал доставки, не пов'язаний
   // з ROOM_JOIN/currentRoom, див. dmChannel вище і sockets/dm.socket.js.
   DM_OPEN: "dm:open",
+  DM_HISTORY: "dm:history",
   DM_LIST: "dm:list",
   DM_SEND: "dm:send",
   DM_NEW: "dm:new",

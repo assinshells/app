@@ -83,6 +83,21 @@ export function registerChatSocket(io, socket) {
     }
   }, { queue: serial });
 
+  // Кімната — лише з серверного стану; клієнт передає тільки курсор.
+  onCommand(socket, SOCKET_EVENTS.ROOM_HISTORY, async (payload, ack) => {
+    const before = String(payload?.before ?? "");
+    const room = await RoomPresence.getSocketRoom(socket.id);
+    if (!room || !/^\d{1,18}$/.test(before)) {
+      return ack?.({ success: false, code: "INVALID_PAYLOAD", message: "Некоректний запит" });
+    }
+    await RoomAccess.assertCanRead(socket.data.userId, room)
+      .then(async () => ack?.({ success: true, room, ...(await MessageService.getOlder({ room, before })) }))
+      .catch((err) => {
+        if (!(err instanceof BaseException)) throw err;
+        ack?.({ success: false, code: err.code, message: err.message });
+      });
+  });
+
   onCommand(socket, SOCKET_EVENTS.MESSAGE_SEND, async (payload, ack) => {
     const respond = (result) => {
       if (typeof ack === "function") {

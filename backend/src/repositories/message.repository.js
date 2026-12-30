@@ -62,13 +62,18 @@ export const MessageRepository = {
    * findRecent — останні `limit` повідомлень room у хронологічному
    * порядку (старі -> нові), готові до прямого рендеру в стрічці.
    */
-  async findRecent(room = DEFAULT_ROOM, limit = 50) {
+  async findRecent(room = DEFAULT_ROOM, limit = 50, before = null) {
+    // Курсор — id найстарішого вже показаного повідомлення цієї ж кімнати.
+    const cursor = "(SELECT created_at FROM messages WHERE id = $3 AND room = $1)";
+    const older = before
+      ? `AND m.created_at <= ${cursor} AND (m.created_at, m.id) < (${cursor}, $3::bigint)`
+      : "";
     const { rows } = await pool.query(
       `${SELECT_WITH_AUTHOR}
-       WHERE m.room = $1
+       WHERE m.room = $1 ${older}
        ORDER BY m.created_at DESC, m.id DESC
        LIMIT $2`,
-      [room, limit],
+      before ? [room, limit, before] : [room, limit],
     );
     return rows.reverse();
   },
