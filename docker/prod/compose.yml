@@ -30,6 +30,33 @@ services:
       - dump-network
     # Не відкритий на хості в продакшні; доступний лише іншим сервісам
 
+  backup:
+    image: postgres:16-alpine
+    container_name: dump-backup
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-postgre}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD обов'язковий у продакшні}
+      PGDATABASE: ${POSTGRES_DB:-postgre}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    entrypoint: ["sh", "/backup.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "sh", "/backup.sh", "check"]
+      interval: 5m
+      timeout: 10s
+      start_period: 2m
+      retries: 2
+    networks:
+      - dump-network
+
   redis:
     image: redis:7-alpine
     container_name: dump-redis

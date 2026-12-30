@@ -42,3 +42,5 @@ docker/**/data/
 *.pid
 
 *.patch
+# Резервні копії БД містять особисті дані — ніколи не в git.
+docker/prod/backups/

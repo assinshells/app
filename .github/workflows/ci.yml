@@ -62,3 +62,31 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+
+  backup:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      # Той самий образ і скрипт, що в production: копія має відновлюватися.
+      - run: |
+          docker run --rm --network host \
+            -e PGHOST=localhost -e PGUSER=ci -e PGPASSWORD=ci -e PGDATABASE=ci \
+            -v "$PWD/docker/prod/backup/backup.sh:/backup.sh:ro" \
+            -v "$PWD/backend/migrations:/migrations:ro" \
+            postgres:16-alpine sh -ec '
+              psql -v ON_ERROR_STOP=1 -c "CREATE TABLE schema_migrations (version text)"
+              psql -v ON_ERROR_STOP=1 -f /migrations/0000_baseline.sql >/dev/null
+              sh /backup.sh once
+              sh /backup.sh check
+              sh /backup.sh verify'
