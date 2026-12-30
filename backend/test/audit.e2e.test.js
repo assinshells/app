@@ -198,3 +198,22 @@ test("картинка кімнати недоступна тому, кому к
   );
   assert.equal(await get(), 403);
 });
+
+test("двійник наявного ніка не реєструється", { skip }, async () => {
+  await register("kateryna");
+  for (const login of ["Kateryna", "KATERYNA"]) {
+    const res = await call("/api/auth/login", { login, password: "secret1" });
+    assert.equal(res.status, 409, login);
+  }
+});
+
+test("з одночасних підключень живим лишається одне", { skip }, async () => {
+  const user = await register("twins");
+  for (let round = 0; round < 5; round += 1) {
+    const all = await Promise.all([open(user), open(user), open(user)]);
+    await sleep(500);
+    assert.equal(all.filter((s) => s.connected).length, 1, `раунд ${round}`);
+    all.forEach((s) => s.disconnect());
+    await sleep(100);
+  }
+});

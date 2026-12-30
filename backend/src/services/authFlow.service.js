@@ -82,6 +82,10 @@ export const createAuthFlowService = ({
     // Логіна немає — готуємо реєстрацію. Спершу валідація правил нового
     // акаунта, потім ліміт стартів по IP, і лише тоді дорогий хеш.
     validateNewAccountCredentials({ login, password });
+    // Схожий на чийсь нік (інший регістр чи алфавіт) новим акаунтом не стане.
+    if (await users.isLoginTaken(login)) {
+      throw new ConflictException(AUTH_ERRORS.LOGIN_TAKEN, "LOGIN_TAKEN");
+    }
 
     const startCount = await counters.increment(
       counters.regStartKey(ip),
@@ -152,7 +156,7 @@ export const createAuthFlowService = ({
 
       // Повторна перевірка унікальності: логін міг бути зайнятий, поки
       // користувач заповнював форму.
-      if (await users.findByLogin(login)) {
+      if (await users.isLoginTaken(login)) {
         await sessions.delete(sessionId);
         throw new ConflictException(AUTH_ERRORS.LOGIN_TAKEN, "LOGIN_TAKEN");
       }
@@ -173,7 +177,7 @@ export const createAuthFlowService = ({
       });
 
       if (!created) {
-        if (await users.findByLogin(login)) {
+        if (await users.isLoginTaken(login)) {
           await sessions.delete(sessionId);
           throw new ConflictException(AUTH_ERRORS.LOGIN_TAKEN, "LOGIN_TAKEN");
         }

@@ -20,7 +20,7 @@ export async function ensureModBot() {
     ? `${DEFAULT_NAME}_${crypto.randomBytes(2).toString("hex")}`
     : DEFAULT_NAME;
   const passwordHash = await PasswordProvider.hash(crypto.randomBytes(32).toString("hex"));
-  const created = await UserRepository.create({ login, passwordHash, gender: GENDER_VALUES.UNKNOWN, color: "brown" });
+  const created = await UserRepository.create({ login, passwordHash, gender: GENDER_VALUES.UNKNOWN, color: "brown", system: true });
   // null — інший інстанс створив бота першим
   if (created) await ToxicityRepository.markBot(created.id, KEY);
   logger.info(`Заведено бота-смотрящого "${login}"`);

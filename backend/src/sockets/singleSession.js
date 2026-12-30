@@ -1,4 +1,4 @@
-import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
+import { SOCKET_EVENTS } from "../constants/chat.constants.js";
 import { redisClient } from "../config/redis.js";
 import logger from "../config/logger.js";
 
@@ -15,43 +15,36 @@ export const markReplaced = (socketId) =>
 export const wasReplaced = async (socketId) =>
   (await redisClient.exists(replacedKey(socketId))) === 1;
 
+const currentKey = (userId) => `session:current:${userId}`;
+
+async function replace(io, socketId) {
+  // Кожен сокет перебуває у власній кімнаті з назвою, рівною його id
+  // (на будь-якому інстансі — через Redis adapter).
+  for (const old of await io.in(socketId).fetchSockets()) {
+    await markReplaced(old.id);
+    old.emit(SOCKET_EVENTS.SESSION_REPLACED);
+    old.disconnect(true);
+  }
+}
+
 /**
- * singleSessionGuard — Socket.IO middleware: один акаунт = одна активна
- * сесія. Коли той самий userId підключається вдруге (інший браузер,
- * вкладка, пристрій), усі попередні його сокети витісняються: отримують
- * SESSION_REPLACED і розриваються з боку сервера.
+ * singleSessionGuard — один акаунт = одна активна сесія; перемагає останнє
+ * підключення.
  *
- * Це закриває обидві проблеми: неможливо сидіти в різних кімнатах одним
- * ніком одночасно і неможливо бути "двома користувачами" в одній кімнаті.
+ * SET ... GET атомарно записує новий сокет і повертає попередній, тому з
+ * одночасних підключень поточним лишається рівно одне. Попередник, який ще
+ * не встиг підключитися (і тому його не видно), сам вийде в confirmSession.
  *
- * Серверний розрив (disconnect з reason "io server disconnect")
- * socket.io-client НЕ перепідключає автоматично, тож витіснені вкладки
- * не воюватимуть із новою сесією у нескінченному циклі.
- *
- * Працює в парі з disconnect-обробником у chat.socket.js: він сам
- * прибирає сокет із presence і розсилає оновлений склад кімнати;
- * прапорець (Redis, див. markReplaced) лише вимикає повідомлення "Покидає чат".
- *
- * Викликається ДО події "connection", тому новий сокет ще не в
- * dmChannel і fetchSockets() повертає тільки старі з'єднання — з усіх
- * інстансів (Redis adapter), частина з них — RemoteSocket.
+ * Серверний розрив socket.io-client не перепідключає, тож витіснені вкладки
+ * не воюють із новою сесією.
  */
 export const singleSessionGuard = (io) => async (socket, next) => {
   try {
     const userId = socket.data.userId;
     if (!userId) return next();
 
-    const previous = await io.in(dmChannel(userId)).fetchSockets();
-    for (const old of previous) {
-      if (old.id === socket.id) continue;
-      await markReplaced(old.id);
-      old.emit(SOCKET_EVENTS.SESSION_REPLACED);
-      old.disconnect(true);
-    }
-
-    if (previous.length > 0) {
-      logger.debug(`Сесію user=${userId} витіснено новим підключенням (${previous.length})`);
-    }
+    const previous = await redisClient.set(currentKey(userId), socket.id, { GET: true });
+    if (previous && previous !== socket.id) await replace(io, previous);
     next();
   } catch (err) {
     logger.warn(`singleSessionGuard: ${err.message}`);
@@ -60,3 +53,12 @@ export const singleSessionGuard = (io) => async (socket, next) => {
     next();
   }
 };
+
+/** Викликається на "connection": чи не з'явилася новіша сесія, поки тривав вхід. */
+export async function confirmSession(socket) {
+  const current = await redisClient.get(currentKey(socket.data.userId));
+  if (!current || current === socket.id) return;
+  await markReplaced(socket.id);
+  socket.emit(SOCKET_EVENTS.SESSION_REPLACED);
+  socket.disconnect(true);
+}

@@ -24,6 +24,7 @@ export async function ensureQuizBot() {
       passwordHash,
       gender: GENDER_VALUES.UNKNOWN,
       color: QUIZ_BOT_COLOR,
+      system: true,
     });
     user = await UserRepository.findByLogin(QUIZ_BOT_LOGIN);
     logger.info(`Заведено бота вікторини "${QUIZ_BOT_LOGIN}"`);

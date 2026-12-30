@@ -1,3 +1,4 @@
+import { loginKey } from "../../src/modules/auth/domain/loginPolicy.js";
 import { createAuthFlowService } from "../../src/services/authFlow.service.js";
 
 /**
@@ -20,6 +21,10 @@ export const buildHarness = (overrides = {}) => {
   const users = {
     async findByLogin(login) {
       return state.users.find((u) => u.login === login) ?? null;
+    },
+    async isLoginTaken(login) {
+      if (await this.findByLogin(login)) return true;
+      return state.users.some((u) => loginKey(u.login) === loginKey(login));
     },
     async findByEmail(email) {
       return state.users.find((u) => u.email === email) ?? null;

@@ -1,3 +1,4 @@
+import { backfillLoginKeys } from "./services/loginKeys.service.js";
 import "dotenv/config";
 import http from "http";
 import app from "./app.js";
@@ -93,6 +94,7 @@ const start = async () => {
     // інстанси. Підключається ПІСЛЯ connectRedis (клієнти мають бути відкриті).
     io.adapter(createAdapter(redisClient, redisSubscriber));
     await RoomPresence.start();
+    await backfillLoginKeys();
     await ensureSuperadmin();
     await ensureQuizBot();
     await ensureModBot();

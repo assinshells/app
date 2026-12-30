@@ -4,7 +4,7 @@ import { registerDmSocket } from "./dm.socket.js";
 import { registerBlockSocket } from "./block.socket.js";
 import { registerFriendSocket } from "./friend.socket.js";
 import { registerModerationSocket } from "./moderation.socket.js";
-import { singleSessionGuard } from "./singleSession.js";
+import { singleSessionGuard, confirmSession } from "./singleSession.js";
 import { connectionLimit } from "./command.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import logger from "../config/logger.js";
@@ -30,6 +30,8 @@ export function initSockets(io) {
     // friend.socket.js.
     registerFriendSocket(io, socket);
     registerModerationSocket(io, socket);
+
+    confirmSession(socket).catch((err) => logger.warn(`Перевірка єдиної сесії: ${err.message}`));
 
     // Пароль могли змінити між handshake і вступом у персональний канал:
     // тоді відкликання цей сокет ще не бачило.

@@ -1,3 +1,4 @@
+import { loginKey } from "../modules/auth/domain/loginPolicy.js";
 import { pool } from "../config/database.js";
 
 export const UserRepository = {
@@ -7,6 +8,15 @@ export const UserRepository = {
       [login],
     );
     return rows[0] ?? null;
+  },
+
+  /** Чи зайнятий такий самий або схожий на вигляд нікнейм. */
+  async isLoginTaken(login) {
+    const { rows } = await pool.query(
+      "SELECT 1 FROM users WHERE login = $1 OR login_key = $2 LIMIT 1",
+      [login, loginKey(login)],
+    );
+    return rows.length > 0;
   },
 
   async findByEmail(email) {
@@ -34,6 +44,7 @@ export const UserRepository = {
     textBold,
     textItalic,
     role,
+    system = false,
   }) {
     const client = await pool.connect();
     try {
@@ -68,7 +79,10 @@ export const UserRepository = {
         // завжди обирає його явно, але COALESCE(..., 'black') лишається
         // підстраховкою на випадок відсутнього значення (збігається з
         // DEFAULT колонки в БД).
-        "INSERT INTO users (login, password_hash, email, gender, color, text_bold, text_italic, role) VALUES ($1, $2, $3, $4, COALESCE($5, 'black'), COALESCE($6, FALSE), COALESCE($7, FALSE), COALESCE($8, 'user')) RETURNING id",
+        `INSERT INTO users (login, password_hash, email, gender, color, text_bold, text_italic, role, login_key)
+         VALUES ($1, $2, $3, $4, COALESCE($5, 'black'), COALESCE($6, FALSE), COALESCE($7, FALSE), COALESCE($8, 'user'),
+           CASE WHEN $10::boolean AND EXISTS (SELECT 1 FROM users WHERE login_key = $9) THEN NULL ELSE $9 END)
+         RETURNING id`,
         [
           login,
           passwordHash,
@@ -78,6 +92,8 @@ export const UserRepository = {
           textBold ?? null,
           textItalic ?? null,
           role ?? null,
+          loginKey(login),
+          system,
         ],
       );
 

@@ -1,3 +1,4 @@
+import { newLoginProblem } from "../modules/auth/domain/loginPolicy.js";
 import { ValidationException } from "../exceptions/auth.exceptions.js";
 import {
   AUTH_ERRORS,
@@ -55,6 +56,7 @@ export const validateNewAccountCredentials = ({ login, password }) => {
     errors.push(`нікнейм має бути не коротшим за ${MIN_LOGIN_LENGTH} символи`);
   else if (login.length > MAX_LOGIN_LENGTH)
     errors.push(`нікнейм має бути не довшим за ${MAX_LOGIN_LENGTH} символів`);
+  else if (newLoginProblem(login)) errors.push(newLoginProblem(login));
   if (password.length > MAX_PASSWORD_LENGTH)
     errors.push(`пароль має бути не довшим за ${MAX_PASSWORD_LENGTH} символів`);
   if (errors.length) throw new ValidationException("Помилка валідації", errors);

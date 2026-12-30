@@ -1,4 +1,5 @@
 import { pool } from "../config/database.js";
+import { loginKey } from "../modules/auth/domain/loginPolicy.js";
 
 export const ToxicityRepository = {
   async load() {
@@ -43,7 +44,10 @@ export const ToxicityRepository = {
   },
   async renameBot(key, login) {
     try {
-      const { rowCount } = await pool.query("UPDATE users SET login = $2 WHERE bot_key = $1", [key, login]);
+      const { rowCount } = await pool.query(
+        "UPDATE users SET login = $2, login_key = $3 WHERE bot_key = $1",
+        [key, login, loginKey(login)],
+      );
       return rowCount > 0;
     } catch (err) {
       if (err.code === "23505") return false;

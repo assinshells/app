@@ -25,6 +25,7 @@ export async function ensureSuperadmin() {
       email,
       gender: GENDER_VALUES.MALE,
       role: ROLE_VALUES.SUPERADMIN,
+      system: true,
     });
     // null — інший інстанс створив акаунт першим.
     if (created) logger.info(`Заведено дефолтного суперадміна "${login}"`);
