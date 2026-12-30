@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
-import { updateEmail } from "@shared/api/profile.api.js";
+import { confirmEmail, updateEmail } from "@shared/api/profile.api.js";
 import { SubPanelView } from "./SubPanelView.jsx";
 
 const MAX_EMAIL_LENGTH = 255;
@@ -24,6 +24,9 @@ export function EmailView({ onBack }) {
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Адреса, на яку надіслано код; null — крок введення адреси.
+  const [pending, setPending] = useState(null);
+  const [code, setCode] = useState("");
 
   const trimmed = text.trim();
   const isValid = isValidEmail(trimmed);
@@ -36,13 +39,57 @@ export function EmailView({ onBack }) {
     setError("");
     try {
       const result = await updateEmail(trimmed, password);
-      setEmail(result.email);
-      onBack();
+      setPending(result.email);
+      setSaving(false);
     } catch (err) {
       setError(err?.message || "Не вдалося зберегти. Спробуйте ще раз.");
       setSaving(false);
     }
   };
+
+  const handleConfirm = async () => {
+    if (!code || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const result = await confirmEmail(code);
+      setEmail(result.email);
+      onBack();
+    } catch (err) {
+      setError(err?.message || "Не вдалося підтвердити. Спробуйте ще раз.");
+      setSaving(false);
+    }
+  };
+
+  if (pending) {
+    return (
+      <SubPanelView
+        title="Ел. адреса"
+        onBack={() => setPending(null)}
+        footer={
+          <button type="button" className="btn btn-primary font-bold w-full" disabled={!code || saving} onClick={handleConfirm}>
+            {saving ? "Перевіряємо..." : "Підтвердити"}
+          </button>
+        }
+      >
+        <div className="p-4">
+          <label htmlFor="email-code" className="mb-2 text-(--ui-secondary-color) text-[0.875em] block">
+            Код із листа, надісланого на {pending}
+          </label>
+          <input
+            id="email-code"
+            className="form-control"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={10}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+          />
+          {error && <div className="text-(--ui-danger) text-[0.875em] mt-2">{error}</div>}
+        </div>
+      </SubPanelView>
+    );
+  }
 
   return (
     <SubPanelView

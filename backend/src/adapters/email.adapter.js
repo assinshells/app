@@ -28,6 +28,16 @@ function getTransporter() {
  * У production без SMTP_HOST кидається помилка.
  */
 export const EmailAdapter = {
+  /** Попереджає власника старої адреси. Без SMTP мовчки нічого не робить. */
+  async sendEmailChanged(email) {
+    await getTransporter()?.sendMail({
+      from: env.smtp.from,
+      to: email,
+      subject: "Ел. адресу акаунта змінено",
+      text: "Ел. адресу вашого акаунта щойно змінили. Якщо це були не ви, зверніться до адміністратора чату.",
+    });
+  },
+
   async sendOtp(email, otp) {
     const minutes = Math.round(authConfig.otp.ttlSeconds / 60);
     const transport = getTransporter();

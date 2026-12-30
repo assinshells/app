@@ -6,14 +6,10 @@ import { PasswordProvider } from "../providers/password.provider.js";
 import { EmailAdapter } from "../adapters/email.adapter.js";
 import logger from "../config/logger.js";
 import {
-  ConflictException,
   NotFoundException,
   AuthorizationException,
   ValidationException,
-  RateLimitException,
 } from "../exceptions/auth.exceptions.js";
-import { AttemptCounterRepository } from "../repositories/attemptCounter.repository.js";
-import { authConfig } from "../config/auth.config.js";
 import { AUTH_ERRORS } from "../constants/auth.constants.js";
 import { canReviewPhotos } from "../constants/gallery.constants.js";
 
@@ -130,36 +126,6 @@ export const AuthService = {
    * UNIQUE-обмеження users_email_key у БД лишається останнім рубежем
    * на випадок гонки двох одночасних запитів з однаковим email.
    */
-  async updateEmail({ userId, email, password }) {
-    // Email відновлює доступ до акаунта, тому самого access-токена замало.
-    const user = await UserRepository.findById(userId);
-    if (!user) throw new NotFoundException();
-    const failKey = AttemptCounterRepository.loginFailKey(`\u0000email:${userId}`);
-    const { maxFailures, windowSeconds } = authConfig.loginGuard;
-    if ((await AttemptCounterRepository.increment(failKey, windowSeconds)) > maxFailures) {
-      throw new RateLimitException();
-    }
-    // 400, а не 401: на 401 клієнт оновив би токен і повторив запит.
-    if (!(await PasswordProvider.verify(password, user.password_hash))) {
-      throw new ValidationException("Невірний поточний пароль");
-    }
-    await AttemptCounterRepository.reset(failKey);
-
-    const existing = await UserRepository.findByEmail(email);
-    if (existing && existing.id !== userId) {
-      throw new ConflictException(AUTH_ERRORS.EMAIL_TAKEN);
-    }
-
-    try {
-      const updated = await UserRepository.updateEmail(userId, email);
-      if (!updated) throw new NotFoundException();
-      return { success: true, email: updated.email };
-    } catch (err) {
-      if (err.code === "23505") throw new ConflictException(AUTH_ERRORS.EMAIL_TAKEN);
-      throw err;
-    }
-  },
-
   async updateCity({ userId, city }) {
     const updated = await UserRepository.updateCity(userId, city);
     if (!updated) throw new NotFoundException();

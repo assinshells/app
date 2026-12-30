@@ -84,6 +84,8 @@ const captchaEnabled =
 export const env = {
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   nodeEnv: getEnv("NODE_ENV", "development"),
+  // Нові підключення сокета з однієї IP-адреси поспіль; 0 — без ліміту.
+  socketConnectPerIp: nonNegativeInt("SOCKET_CONNECT_PER_IP", 100),
   images: {
     // 0 — без добового ліміту
     dailyQuotaBytes: nonNegativeInt("IMAGE_DAILY_QUOTA_MB", 50) * 1024 * 1024,

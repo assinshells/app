@@ -1,3 +1,5 @@
+import { EmailChangeService } from "../services/emailChange.service.js";
+import { ValidationException } from "../exceptions/auth.exceptions.js";
 import { AuthService } from "../services/auth.service.js";
 import {
   toLoginRequestDto,
@@ -290,12 +292,22 @@ export const AuthController = {
     try {
       validateUpdateEmailRequest(req.body);
       const dto = toUpdateEmailDto(req.body);
-      const result = await AuthService.updateEmail({
+      const result = await EmailChangeService.request({
         userId: req.userId,
         email: dto.email,
         password: dto.password,
       });
-      res.status(HTTP_STATUS.OK).json({ success: true, email: result.email });
+      res.status(HTTP_STATUS.OK).json({ success: true, ...result });
+    } catch (err) {
+      next(err);
+    }
+  },
+  confirmEmail: async (req, res, next) => {
+    try {
+      const code = String(req.body?.code ?? "").trim();
+      if (!/^\d{4,10}$/.test(code)) throw new ValidationException("Введіть код із листа");
+      const result = await EmailChangeService.confirm({ userId: req.userId, code });
+      res.status(HTTP_STATUS.OK).json({ success: true, ...result });
     } catch (err) {
       next(err);
     }

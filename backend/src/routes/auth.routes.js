@@ -95,6 +95,7 @@ router.patch(
   csrfProtection,
   AuthController.updateEmail,
 );
+router.post("/email/confirm", authGuard, csrfProtection, AuthController.confirmEmail);
 router.patch(
   "/city",
   authGuard,

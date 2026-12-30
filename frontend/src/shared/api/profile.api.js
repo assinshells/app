@@ -12,6 +12,9 @@ import { AuthSession } from "@shared/lib/authSession.js";
  * @param {string} email
  * @returns {Promise<{ success: boolean, email: string }>}
  */
+export const confirmEmail = (code) =>
+  apiClient.post("/api/auth/email/confirm", { code }).then((res) => res.data);
+
 export const updateEmail = (email, password) =>
   apiClient.patch("/api/auth/email", { email, password }).then((r) => r.data);
 

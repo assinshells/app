@@ -27,7 +27,7 @@ const PORT = env.port;
 
 const httpServer = http.createServer(app);
 const io = createSocketServer(httpServer);
-initSockets(io);
+initSockets(io, { trustProxy: app.get("trust proxy fn") });
 
 // Контролеру зміни пароля потрібен io, щоб розірвати сокети акаунта.
 app.set("io", io);

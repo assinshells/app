@@ -149,7 +149,22 @@ test("email змінюється лише з поточним паролем", {
   const patch = (body) => call("/api/auth/email", body, auth(user), "PATCH");
   assert.equal((await patch({ email: "a@b.co" })).status, 400);
   assert.equal((await patch({ email: "a@b.co", password: "nope-nope" })).status, 400);
-  assert.equal((await patch({ email: "a@b.co", password: "secret1" })).status, 200);
+  const requested = await patch({ email: "a@b.co", password: "secret1" });
+  assert.equal(requested.status, 200);
+  assert.equal((await requested.json()).pending, true);
+  const stored = async () =>
+    (await db.pool.query("SELECT email FROM users WHERE login = 'mailer'")).rows[0].email;
+  assert.equal(await stored(), null, "без коду адреса не змінюється");
+
+  await sleep(200);
+  const code = [...logs.matchAll(/a@b\.co: (\d{6})/g)].at(-1)[1];
+  const confirm = (value) => call("/api/auth/email/confirm", { code: value }, auth(user));
+  assert.equal((await confirm(code === "000000" ? "111111" : "000000")).status >= 400, true);
+  assert.equal(await stored(), null);
+  assert.equal((await confirm("abc")).status, 400, "невірний формат — не 500");
+  const both = await Promise.all([confirm(code), confirm(code)]);
+  assert.equal(both.filter((r) => r.status === 200).length, 1, "код одноразовий");
+  assert.equal(await stored(), "a@b.co");
 });
 
 test("особисті повідомлення: історія і найновіші діалоги", { skip }, async () => {

@@ -8,8 +8,11 @@ import { singleSessionGuard, confirmSession } from "./singleSession.js";
 import { connectionLimit } from "./command.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import logger from "../config/logger.js";
+import { ipConnectionLimit } from "./ipLimit.js";
+import { env } from "../config/env.js";
 
-export function initSockets(io) {
+export function initSockets(io, { trustProxy }) {
+  io.use(ipConnectionLimit({ trust: trustProxy, burst: env.socketConnectPerIp }));
   io.use(socketAuthGuard);
   io.use(connectionLimit());
   // ПІСЛЯ авторизації (потрібен socket.data.userId) і ДО події
