@@ -8,14 +8,13 @@ import {
   HelpView,
   ProfileEditView,
   SecurityView,
-  StatusView,
 } from "@widgets/side-panel";
 import { AppScrollbar } from "@shared/ui/scrollbar";
 import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
 import { GALLERY_SECTIONS, SETTINGS_SECTIONS } from "../model/sections.js";
 
 /** SectionView — розділ галереї або налаштувань на місці чату. */
-export function SectionView({ tab, section, onColorChange, onTextStyleChange, onStatusChange }) {
+export function SectionView({ tab, section, onColorChange, onTextStyleChange }) {
   const isGallery = tab === SIDEBAR_TABS.GALLERY;
   const items = isGallery ? GALLERY_SECTIONS : SETTINGS_SECTIONS;
   const title = items.find((item) => item.id === section)?.label;
@@ -49,7 +48,6 @@ export function SectionView({ tab, section, onColorChange, onTextStyleChange, on
         )}
         {section === "mine" && <GalleryView onBack={back} />}
         {section === "profile" && <ProfileEditView onBack={back} />}
-        {section === "status" && <StatusView onBack={back} onStatusChange={onStatusChange} />}
         {section === "dark-mode" && <DarkModeView onBack={back} />}
         {section === "appearance" && (
           <AppearanceView onBack={back} onColorChange={onColorChange} onTextStyleChange={onTextStyleChange} />

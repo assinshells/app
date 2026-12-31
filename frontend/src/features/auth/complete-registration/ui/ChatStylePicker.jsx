@@ -1,4 +1,4 @@
-import { Bold, ChevronDown, Italic, Palette } from "lucide-react";
+import { Bold, Italic } from "lucide-react";
 
 import {
   COLOR_OPTIONS,
@@ -7,12 +7,12 @@ import {
 } from "@shared/constants/color.constants.js";
 import { useIsDarkTheme } from "@shared/lib/theme.js";
 
-// Стать на реєстрації. "unknown" — «Не вказувати», обрано за замовчуванням.
+// Стать на реєстрації. За замовчуванням обрано "male" («Чоловік»).
 // Значення збігаються з GENDER_VALUES на бекенді.
 const GENDER_CHOICES = Object.freeze([
-  { value: "unknown", label: "Не вказувати" },
   { value: "male", label: "Чоловік" },
   { value: "female", label: "Жінка" },
+  { value: "unknown", label: "Не вказувати" },
 ]);
 
 // "Білий" у палітрі реєстрації не показуємо: типовий "чорний" на темній
@@ -24,9 +24,9 @@ const REGISTRATION_COLORS = COLOR_OPTIONS.filter((o) => o.value !== "white");
 /**
  * ChatStylePicker — блок кроку реєстрації. Візуально повторює
  * Налаштування -> Зовнішній вигляд (AppearanceView.jsx):
- *  - розкривне меню «Змінити колір тексту» з палітрою;
+ *  - палітра кольорів (завжди видима) з підписом про колір повідомлень;
  *  - перемикачі «Курсив» і «Жирний текст»;
- * усе в одній рамці; обраний вигляд видно одразу в заголовку «Змінити колір тексту».
+ * усе в одній рамці; обраний вигляд видно одразу в підписі над палітрою.
  * Окремо над нею, у власній рамці, — вибір статі (радіокнопки).
  *
  * Контрольований компонент: стан живе у CompleteRegistrationForm.
@@ -78,24 +78,19 @@ export function ChatStylePicker({ value, onChange, disabled }) {
       </div>
 
       <div className="reg-style-frame">
-        <details className="app-panel-details">
-          <summary className="app-panel-summary">
-            <Palette size={18} style={{ color: colorHex }} />
-            <span className="app-panel-summary-label" style={textStyle}>
-              Змінити колір тексту
-              <span className="app-appearance-color-name">
-                {" "}
-                · {getColorLabel(color)}
-              </span>
+        <div className="reg-color">
+          <div className="reg-color-title" id="regColorLabel" style={textStyle}>
+            Цим кольором відображатимуться ваші повідомлення в чаті
+            <span className="app-appearance-color-name">
+              {" "}
+              · {getColorLabel(color)}
             </span>
-            <ChevronDown size={16} className="app-panel-summary-chevron" />
-          </summary>
+          </div>
 
-          <div className="app-appearance-color-body">
             <div
               className="color-radio-options"
               role="radiogroup"
-              aria-label="Колір тексту"
+              aria-labelledby="regColorLabel"
             >
               {REGISTRATION_COLORS.map((option) => (
                 <label
@@ -122,8 +117,7 @@ export function ChatStylePicker({ value, onChange, disabled }) {
                 </label>
               ))}
             </div>
-          </div>
-        </details>
+        </div>
 
         <label className="app-switch-row">
           <Italic size={18} />
@@ -154,7 +148,6 @@ export function ChatStylePicker({ value, onChange, disabled }) {
             />
           </span>
         </label>
-
       </div>
     </div>
   );

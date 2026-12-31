@@ -25,6 +25,7 @@ export function ChatSidebar({
   selectedNicknames,
   onSelectRoom,
   onNicknameClick,
+  onStatusChange,
   logoutModalId,
 }) {
   const canReview = useCurrentUserStore((state) => state.canReviewPhotos);
@@ -56,6 +57,7 @@ export function ChatSidebar({
             users={users}
             selectedNicknames={selectedNicknames}
             onNicknameClick={onNicknameClick}
+            onStatusChange={onStatusChange}
           />
         )}
         {tab === SIDEBAR_TABS.PRIVATE && <DialogsList onOpen={close} />}

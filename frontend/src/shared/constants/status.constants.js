@@ -1,7 +1,7 @@
 import { Circle, Moon, CircleMinus, BellOff } from "lucide-react";
 
-// Статус доступності користувача (таб "Налаштування" -> вибір,
-// таб "Профіль" -> показ з емодзі, список "Онлайн" -> той самий
+// Статус доступності користувача (список угорі вкладки "Користувачі" ->
+// вибір, таб "Профіль" -> показ з емодзі, список "Онлайн" -> той самий
 // емодзі біля ніка). Значення (value) точно збігаються з backend
 // STATUS_VALUES (constants/auth.constants.js, CHECK-обмеження
 // users_status_check у backend/migrations/0000_baseline.sql) — усі три місця
@@ -16,7 +16,7 @@ export const STATUS_VALUES = Object.freeze({
 export const DEFAULT_STATUS = STATUS_VALUES.ONLINE;
 
 // Порядок — від "найбільш доступний" до "найменш доступний", саме в
-// такому порядку статуси показуються в табі "Налаштування".
+// такому порядку статуси показуються у списку вибору.
 export const STATUS_OPTIONS = Object.freeze([
   { value: STATUS_VALUES.ONLINE, icon: Circle, tone: "online", label: "На зв'язку" },
   { value: STATUS_VALUES.AWAY, icon: Moon, tone: "away", label: "Відійшов" },

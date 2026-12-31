@@ -203,3 +203,17 @@
     transition: none;
   }
 }
+/* Власний статус — випадаючий список над списком користувачів */
+.app-sidebar-status {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--ui-border-color);
+}
+
+.app-sidebar-status .form-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}

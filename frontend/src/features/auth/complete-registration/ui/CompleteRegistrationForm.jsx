@@ -44,12 +44,12 @@ export function CompleteRegistrationForm({ login, onSuccess, onBack }) {
   const captchaRef = useRef(null);
 
   // Вигляд тексту в чаті і стать. За замовчуванням: чорний, без жирного
-  // та курсиву, стать не вказана — збігається з NEW_USER_DEFAULTS на бекенді.
+  // та курсиву (як NEW_USER_DEFAULTS на бекенді), стать у формі — чоловіча.
   const [profile, setProfile] = useState({
     color: DEFAULT_COLOR,
     bold: false,
     italic: false,
-    gender: "unknown",
+    gender: "male",
   });
   const updateProfile = (patch) =>
     setProfile((prev) => ({ ...prev, ...patch }));

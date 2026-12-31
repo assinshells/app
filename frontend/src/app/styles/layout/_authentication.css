@@ -467,6 +467,21 @@
   border-bottom: 0;
 }
 
+/* Колір повідомлень: підпис і палітра, завжди видимі */
+.reg-color {
+  padding: 0.625rem 0.75rem 0.75rem;
+  border-bottom: 1px solid var(--ui-border-color);
+}
+
+.reg-color-title {
+  margin-bottom: 0.625rem;
+  font-size: 0.9rem;
+}
+
+.reg-color .color-radio-options {
+  margin-bottom: 0;
+}
+
 /* Стать: радіокнопки в окремій рамці */
 .reg-gender {
   padding: 0.625rem 0.75rem;

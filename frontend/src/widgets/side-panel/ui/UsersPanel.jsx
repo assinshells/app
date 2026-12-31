@@ -4,7 +4,12 @@ import { ChevronDown } from "lucide-react";
 import { useFriendStore, FriendsList } from "@features/friends";
 import { useBlockStore, BlockedUsersList } from "@features/block";
 import { getEffectiveColorHex } from "@shared/constants/color.constants.js";
-import { getStatusLabel } from "@shared/constants/status.constants.js";
+import {
+  STATUS_OPTIONS,
+  DEFAULT_STATUS,
+  getStatusLabel,
+} from "@shared/constants/status.constants.js";
+import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
 import { StatusIcon } from "@shared/ui/status-icon";
 import { useIsDarkTheme } from "@shared/lib/theme.js";
 import { AppScrollbar } from "@shared/ui/scrollbar";
@@ -19,7 +24,8 @@ const GENDER_GROUPS = [
 const KNOWN_GENDERS = new Set(["male", "female"]);
 
 /**
- * UsersPanel — учасники поточної кімнати, розділені за статтю:
+ * UsersPanel — зверху випадаючий список власного статусу, далі
+ * учасники поточної кімнати, розділені за статтю:
  * "Чоловіки (N)", "Жінки (N)", "Інші (N)" (стать не вказано). Кожна
  * група розкривається/згортається кліком по заголовку (шеврон справа).
  * Усередині групи друзі йдуть першими (жирним), решта — за алфавітом.
@@ -36,7 +42,10 @@ export function UsersPanel({
   users,
   selectedNicknames = [],
   onNicknameClick,
+  onStatusChange,
 }) {
+  const status =
+    useCurrentUserStore((state) => state.status) ?? DEFAULT_STATUS;
   const friendLogins = useFriendStore((state) => state.friendLogins);
   const friendsCount = useFriendStore((state) => state.friends.length);
   const blockedCount = useBlockStore((state) => state.blocked.length);
@@ -135,6 +144,22 @@ export function UsersPanel({
 
   return (
     <>
+      <div className="app-sidebar-status">
+        <StatusIcon status={status} size={14} />
+        <select
+          className="form-select"
+          aria-label="Ваш статус"
+          value={status}
+          onChange={(e) => onStatusChange?.(e.target.value)}
+        >
+          {STATUS_OPTIONS.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <AppScrollbar className="app-panel-scroll">
         {isEmpty ? (
           <div className="app-sidebar-empty">

@@ -193,8 +193,8 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [sidebarOpen, closeSidebar]);
 
-  // Статус доступності поточного користувача (Налаштування → Статус,
-  // див. @widgets/side-panel/ui/StatusView). Джерело правди —
+  // Статус доступності поточного користувача (список угорі вкладки
+  // користувачів, див. @widgets/side-panel/ui/UsersPanel). Джерело правди —
   // useCurrentUserStore: заповнюється з GET /api/auth/me при завантаженні
   // і оптимістично оновлюється одразу після успішного status:update
   // (handleStatusChange нижче).
@@ -315,6 +315,7 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
         selectedNicknames={targetNicknames}
         onSelectRoom={handleSelectRoom}
         onNicknameClick={handlePanelNicknameClick}
+        onStatusChange={handleStatusChange}
         logoutModalId={LOGOUT_MODAL_ID}
       />
 
@@ -379,7 +380,6 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
             section={section}
             onColorChange={handleColorChange}
             onTextStyleChange={handleTextStyleChange}
-            onStatusChange={handleStatusChange}
           />
         )}
       </div>
