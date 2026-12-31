@@ -1,3 +1,4 @@
+import { SmileyText } from "@shared/ui/smileys";
 import { useEffect, useRef } from "react";
 import { Ban } from "lucide-react";
 
@@ -89,7 +90,9 @@ export function PrivateChat({ login }) {
                     {formatMessageTime(message.timestamp)}
                   </span>
                   {message.text && (
-                    <span className="private-chat-message-text">{message.text}</span>
+                    <span className="private-chat-message-text">
+                      <SmileyText text={message.text} />
+                    </span>
                   )}
                   {message.image && <ChatImageButton imageId={message.image.id} />}
                 </div>

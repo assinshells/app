@@ -1,3 +1,4 @@
+import { SmileyText } from "@shared/ui/smileys";
 import { useDmStore } from "@features/dm";
 import { getEffectiveColorHex } from "@shared/constants/color.constants.js";
 import { useIsDarkTheme } from "@shared/lib/theme.js";
@@ -69,7 +70,7 @@ export function DialogsList({ onOpen }) {
               )}
             </span>
             <span className="private-modal-dialog-preview">
-              {preview ?? "Немає повідомлень"}
+              <SmileyText text={preview ?? "Немає повідомлень"} />
             </span>
           </button>
         );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Smile, Image as ImageIcon, Send, X } from "lucide-react";
+import { SMILEYS } from "@shared/ui/smileys";
 import { DmTriggerButton } from "@features/dm";
 import { normalizeMessageText } from "@shared/lib/message.js";
 import { IMAGE_ACCEPT, prepareImage, revokePreview } from "@shared/lib/image.js";
@@ -318,8 +319,8 @@ export function ChatComposer({
               <button
                 type="button"
                 className="composer-tool-btn"
-                title="Емодзі"
-                aria-label="Емодзі"
+                title="Смайли"
+                aria-label="Смайли"
                 onClick={() =>
                   setShowEmoji((prev) => !prev)
                 }
@@ -330,30 +331,18 @@ export function ChatComposer({
               {showEmoji && (
                 <div className="emoji-picker">
 
-                  {[
-                    "😀",
-                    "😂",
-                    "😍",
-                    "😊",
-                    "👍",
-                    "❤️",
-                    "🔥",
-                    "🎉",
-                    "😎",
-                    "🤔",
-                    "😢",
-                    "🙏",
-                  ].map((emoji) => (
+                  {SMILEYS.map(({ code, src }) => (
                     <button
-                      key={emoji}
+                      key={code}
                       type="button"
                       className="emoji-item"
+                      title={code}
                       onClick={() => {
-                        addEmoji(emoji);
+                        addEmoji(code);
                         setShowEmoji(false);
                       }}
                     >
-                      {emoji}
+                      <img className="smiley" src={src} alt={code} />
                     </button>
                   ))}
 

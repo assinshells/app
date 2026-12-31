@@ -1,3 +1,4 @@
+import { SmileyText } from "@shared/ui/smileys";
 import { useEffect, useState } from "react";
 
 import { getEffectiveColorHex } from "@shared/constants/color.constants.js";
@@ -73,7 +74,9 @@ export function DmToast() {
       >
         {toast.login}
       </span>
-      <span className="dm-toast-text">{toast.text}</span>
+      <span className="dm-toast-text">
+        <SmileyText text={toast.text} />
+      </span>
     </button>
   );
 }
