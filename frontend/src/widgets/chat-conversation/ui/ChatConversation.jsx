@@ -8,7 +8,7 @@ import { useIsDarkTheme } from "@shared/lib/theme.js";
 import { getSystemVerb, hasRoomLink } from "@shared/lib/systemMessage.js";
 import { ROOMS_BY_ID } from "@features/chat/constants/rooms.constants.js";
 import { AppScrollbar } from "@shared/ui/scrollbar";
-import { SmileyText } from "@shared/ui/smileys";
+import { SmileyText, limitSmileys } from "@shared/ui/smileys";
 import { ChatImageButton } from "@shared/ui/image-viewer";
 import { useKeepScrollOnPrepend } from "@shared/lib/useKeepScrollOnPrepend.js";
 
@@ -474,7 +474,8 @@ export function ChatConversation({
                       }}
                     >
                       {renderMessageText(
-                        body,
+                        // Ліміт рахується на все повідомлення, не на слово.
+                        limitSmileys(body),
                         currentUser,
                         knownLogins,
                         messageColorHex,

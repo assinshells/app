@@ -10,3 +10,16 @@ export const SMILEYS = Object.entries(files).map(([path, src]) => {
   const name = path.slice(path.lastIndexOf("/") + 1, path.lastIndexOf("."));
   return { code: `<${name}>`, src };
 });
+
+// Більше смайлів в одному повідомленні не відправляється і не показується.
+export const MAX_SMILEYS_PER_MESSAGE = 10;
+
+const CODES = new Set(SMILEYS.map(({ code }) => code));
+
+/** limitSmileys — прибирає з тексту всі смайли понад ліміт. */
+export function limitSmileys(text = "") {
+  let count = 0;
+  return text.replace(/<[a-z0-9_-]+>/g, (code) =>
+    !CODES.has(code) || ++count <= MAX_SMILEYS_PER_MESSAGE ? code : "",
+  );
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Smile, Image as ImageIcon, Send, X } from "lucide-react";
-import { SMILEYS } from "@shared/ui/smileys";
+import { SMILEYS, limitSmileys } from "@shared/ui/smileys";
 import { DmTriggerButton } from "@features/dm";
 import { normalizeMessageText } from "@shared/lib/message.js";
 import { IMAGE_ACCEPT, prepareImage, revokePreview } from "@shared/lib/image.js";
@@ -134,7 +134,7 @@ export function ChatComposer({
     // Повідомлення може складатися лише з картинки (без тексту).
     if ((!text && !image) || sending || preparing || disabled) return;
 
-    const outgoingText = buildOutgoingText(text);
+    const outgoingText = buildOutgoingText(limitSmileys(text));
     const imageSnapshot = image;
     const targetsSnapshot = { nicknames: targetNicknames, times: targetTimes };
 
