@@ -6,10 +6,14 @@ const files = import.meta.glob("./files/*.{gif,png,webp}", {
   import: "default",
 });
 
-export const SMILEYS = Object.entries(files).map(([path, src]) => {
-  const name = path.slice(path.lastIndexOf("/") + 1, path.lastIndexOf("."));
-  return { code: `<${name}>`, src };
-});
+// Спочатку названі смайли, потім числові — за зростанням.
+export const SMILEYS = Object.entries(files)
+  .sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }))
+  .sort(([a], [b]) => /\/\d+\./.test(a) - /\/\d+\./.test(b))
+  .map(([path, src]) => {
+    const name = path.slice(path.lastIndexOf("/") + 1, path.lastIndexOf("."));
+    return { code: `<${name}>`, src };
+  });
 
 // Більше смайлів в одному повідомленні не відправляється і не показується.
 export const MAX_SMILEYS_PER_MESSAGE = 10;
