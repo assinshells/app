@@ -11,6 +11,7 @@
 
   display: flex;
   flex-direction: column;
+  position: relative; /* вкладені панелі накривають увесь сайдбар */
 
   background: var(--auth-card-bg);
   color: var(--auth-text);
@@ -216,4 +217,56 @@
 .app-sidebar-status .form-select {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* Фільтр списку користувачів */
+.app-users-filter {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--ui-border-color);
+}
+
+.app-users-filter-btn {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+  background: transparent;
+  color: var(--ui-body-color);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.app-users-filter-btn.is-active {
+  border-color: var(--ui-primary);
+  background: rgba(var(--ui-primary-rgb), 0.14);
+  color: var(--ui-primary);
+  font-weight: 600;
+}
+
+/* Налаштування: усі розділи розкриваються в самому сайдбарі */
+.app-settings {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.app-settings-body {
+  border-bottom: 1px solid var(--ui-border-color);
+  background: var(--ui-secondary-bg);
+}
+
+.app-settings-body > .app-panel-overlay:first-child {
+  position: static;
+  background: transparent;
+}
+
+.app-settings-body > .app-panel-overlay:first-child > .app-panel-header {
+  display: none;
+}
+
+.app-settings-body > .app-panel-overlay:first-child > .app-panel-overlay-body {
+  overflow: visible;
 }

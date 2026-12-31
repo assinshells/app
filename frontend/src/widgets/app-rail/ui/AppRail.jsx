@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Images, LogOut, MessageCircle, MessagesSquare, Settings, Users } from "lucide-react";
+import { Images, MessageCircle, MessagesSquare, Power, Settings, Users } from "lucide-react";
 
 import { useDmStore } from "@features/dm";
 import brandImage from "@shared/assets/logo/dump-icon.png";
@@ -77,7 +77,7 @@ export function AppRail({ logoutModalId, online }) {
         data-toggle="modal"
         data-target={`#${logoutModalId}`}
       >
-        <LogOut size={22} />
+        <Power size={22} />
       </button>
     </aside>
   );

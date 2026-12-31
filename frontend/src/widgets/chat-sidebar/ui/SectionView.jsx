@@ -1,31 +1,17 @@
 import { ArrowLeft } from "lucide-react";
 
-import {
-  AppearanceView,
-  CommonGalleryPanel,
-  DarkModeView,
-  GalleryView,
-  HelpView,
-  ProfileEditView,
-  SecurityView,
-} from "@widgets/side-panel";
+import { CommonGalleryPanel, GalleryView } from "@widgets/side-panel";
 import { AppScrollbar } from "@shared/ui/scrollbar";
-import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
-import { GALLERY_SECTIONS, SETTINGS_SECTIONS } from "../model/sections.js";
+import { useSidebarStore } from "@shared/lib/sidebarStore.js";
+import { GALLERY_SECTIONS } from "../model/sections.js";
 
-/** SectionView — розділ галереї або налаштувань на місці чату. */
-export function SectionView({ tab, section, onColorChange, onTextStyleChange }) {
-  const isGallery = tab === SIDEBAR_TABS.GALLERY;
-  const items = isGallery ? GALLERY_SECTIONS : SETTINGS_SECTIONS;
-  const title = items.find((item) => item.id === section)?.label;
+/** SectionView — розділ галереї на місці чату. */
+export function SectionView({ section }) {
+  const title = GALLERY_SECTIONS.find((item) => item.id === section)?.label;
 
-  // "Назад": на телефоні — до списку розділів, у налаштуваннях — ще й до чату.
+  // "Назад": на телефоні — до списку розділів.
   const back = () =>
-    useSidebarStore.setState(
-      isGallery
-        ? { gallerySection: "common", mobileOpen: true }
-        : { settingsSection: null, mobileOpen: true },
-    );
+    useSidebarStore.setState({ gallerySection: "common", mobileOpen: true });
 
   return (
     <div className="private-view">
@@ -47,13 +33,6 @@ export function SectionView({ tab, section, onColorChange, onTextStyleChange }) 
           </AppScrollbar>
         )}
         {section === "mine" && <GalleryView onBack={back} />}
-        {section === "profile" && <ProfileEditView onBack={back} />}
-        {section === "dark-mode" && <DarkModeView onBack={back} />}
-        {section === "appearance" && (
-          <AppearanceView onBack={back} onColorChange={onColorChange} onTextStyleChange={onTextStyleChange} />
-        )}
-        {section === "security" && <SecurityView onBack={back} />}
-        {section === "help" && <HelpView onBack={back} />}
       </div>
     </div>
   );

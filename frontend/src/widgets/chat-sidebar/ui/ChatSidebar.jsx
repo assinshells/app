@@ -1,12 +1,13 @@
-import { LogOut, X } from "lucide-react";
+import { Power, X } from "lucide-react";
 
 import { RoomsPanel, UsersPanel } from "@widgets/side-panel";
 import { DialogsList } from "@widgets/private-chat";
 import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
 import { useGalleryReviewStore } from "@shared/lib/galleryReviewStore.js";
-import { GALLERY_SECTIONS, SETTINGS_SECTIONS } from "../model/sections.js";
+import { GALLERY_SECTIONS } from "../model/sections.js";
 import { SectionList } from "./SectionList.jsx";
+import { SettingsList } from "./SettingsList.jsx";
 
 const TITLES = {
   [SIDEBAR_TABS.ROOMS]: "Кімнати",
@@ -26,6 +27,8 @@ export function ChatSidebar({
   onSelectRoom,
   onNicknameClick,
   onStatusChange,
+  onColorChange,
+  onTextStyleChange,
   logoutModalId,
 }) {
   const canReview = useCurrentUserStore((state) => state.canReviewPhotos);
@@ -70,14 +73,17 @@ export function ChatSidebar({
         )}
         {tab === SIDEBAR_TABS.SETTINGS && (
           <>
-            <SectionList items={SETTINGS_SECTIONS} storeKey="settingsSection" />
+            <SettingsList
+              onColorChange={onColorChange}
+              onTextStyleChange={onTextStyleChange}
+            />
             <button
               type="button"
               className="app-sidebar-theme-btn app-sidebar-section app-sidebar-logout"
               data-toggle="modal"
               data-target={`#${logoutModalId}`}
             >
-              <LogOut size={18} />
+              <Power size={18} />
               <span>Вийти</span>
             </button>
           </>

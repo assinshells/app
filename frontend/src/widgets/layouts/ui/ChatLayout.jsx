@@ -149,14 +149,9 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
   // Приватний діалог, що замінює загальний чат.
   const privateLogin = useDmStore((state) => state.panelLogin);
 
-  // Розділ галереї чи налаштувань, що займає місце чату.
-  const tab = useSidebarStore((state) => state.tab);
+  // Розділ галереї, що займає місце чату.
   const section = useSidebarStore((state) =>
-    state.tab === SIDEBAR_TABS.GALLERY
-      ? state.gallerySection
-      : state.tab === SIDEBAR_TABS.SETTINGS
-        ? state.settingsSection
-        : null,
+    state.tab === SIDEBAR_TABS.GALLERY ? state.gallerySection : null,
   );
   const covered = Boolean(privateLogin || section);
 
@@ -316,6 +311,8 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
         onSelectRoom={handleSelectRoom}
         onNicknameClick={handlePanelNicknameClick}
         onStatusChange={handleStatusChange}
+        onColorChange={handleColorChange}
+        onTextStyleChange={handleTextStyleChange}
         logoutModalId={LOGOUT_MODAL_ID}
       />
 
@@ -375,12 +372,7 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
         </div>
         {privateLogin && <PrivateChatView login={privateLogin} />}
         {section && (
-          <SectionView
-            tab={tab}
-            section={section}
-            onColorChange={handleColorChange}
-            onTextStyleChange={handleTextStyleChange}
-          />
+          <SectionView section={section} />
         )}
       </div>
 

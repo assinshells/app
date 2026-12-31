@@ -61,16 +61,17 @@ export function BlockConfirmModal({ onBlocked }) {
         <div className="modal-dialog modal-sm modal-dialog-centered">
           <div className="modal-content app-modal">
             <div className="modal-body">
+            <h5 className="app-modal-title">Заблокувати?</h5>
               <p className="mb-0 text-(--ui-secondary-color) text-center" id="blockConfirmText">
                 Заблокувати користувача <strong>{pendingLogin}</strong>? Він
                 зникне з чату та не зможе писати вам особисті повідомлення.
               </p>
             </div>
 
-            <div className="modal-footer flex-nowrap">
+            <div className="app-modal-actions">
               <button
                 type="button"
-                className="btn btn-secondary font-bold flex-auto"
+                className="btn btn-secondary"
                 onClick={cancelBlock}
               >
                 Скасувати
@@ -78,7 +79,7 @@ export function BlockConfirmModal({ onBlocked }) {
 
               <button
                 type="button"
-                className="btn btn-danger font-bold flex-auto"
+                className="btn btn-danger"
                 onClick={handleConfirm}
               >
                 Заблокувати

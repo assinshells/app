@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
  * (див. SideMenu.jsx — дропдаун профілю). Сам логаут виконується в onConfirm — модалка нічого
  * не знає про useLogoutStore/AuthSession, лише просить підтвердження.
  *
- * Small-модалка без шапки (ні заголовка, ні хрестика); кнопки в футері
+ * Small-модалка із заголовком, без хрестика; кнопки внизу
  * розтягнуті на всю ширину порівну. Закрити можна кнопкою "Скасувати".
  *
  * Рендериться через портал у document.body: якщо залишити її звичайним
@@ -27,16 +27,17 @@ export function LogoutConfirmModal({ modalId = "logoutConfirmModal", onConfirm }
       <div className="modal-dialog modal-sm modal-dialog-centered">
         <div className="modal-content app-modal">
           <div className="modal-body">
+            <h5 className="app-modal-title">Вийти з чату?</h5>
             <p className="mb-0 text-(--ui-secondary-color) text-center" id={`${modalId}Text`}>
-              Ви впевнені, що хочете вийти? Доведеться увійти знову, щоб
+              Доведеться увійти знову, щоб
               продовжити спілкування.
             </p>
           </div>
 
-          <div className="modal-footer flex-nowrap">
+          <div className="app-modal-actions">
             <button
               type="button"
-              className="btn btn-secondary font-bold flex-auto"
+              className="btn btn-secondary"
               data-dismiss="modal"
             >
               Скасувати
@@ -44,7 +45,7 @@ export function LogoutConfirmModal({ modalId = "logoutConfirmModal", onConfirm }
 
             <button
               type="button"
-              className="btn btn-danger font-bold flex-auto"
+              className="btn btn-danger"
               data-dismiss="modal"
               onClick={onConfirm}
             >

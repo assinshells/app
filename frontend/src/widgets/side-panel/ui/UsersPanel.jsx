@@ -23,6 +23,16 @@ const GENDER_GROUPS = [
 ];
 const KNOWN_GENDERS = new Set(["male", "female"]);
 
+// Фільтр угорі списку: "all" показує всі групи, решта — лише один список.
+const FILTERS = [
+  { key: "all", label: "Усі" },
+  { key: "male", label: "Чоловіки" },
+  { key: "female", label: "Жінки" },
+  { key: "other", label: "Інші" },
+  { key: "friends", label: "Друзі" },
+  { key: "blocked", label: "Заблоковані" },
+];
+
 /**
  * UsersPanel — зверху випадаючий список власного статусу, далі
  * учасники поточної кімнати, розділені за статтю:
@@ -44,8 +54,7 @@ export function UsersPanel({
   onNicknameClick,
   onStatusChange,
 }) {
-  const status =
-    useCurrentUserStore((state) => state.status) ?? DEFAULT_STATUS;
+  const status = useCurrentUserStore((state) => state.status) ?? DEFAULT_STATUS;
   const friendLogins = useFriendStore((state) => state.friendLogins);
   const friendsCount = useFriendStore((state) => state.friends.length);
   const blockedCount = useBlockStore((state) => state.blocked.length);
@@ -55,6 +64,7 @@ export function UsersPanel({
   // "Друзі" і "Заблоковані" — згорнуті. Явно змінені користувачем значення
   // лишаються, навіть якщо група тимчасово зникає (порожня).
   const [expanded, setExpanded] = useState({});
+  const [filter, setFilter] = useState("all");
   const isExpanded = (key, defaultOpen = true) => expanded[key] ?? defaultOpen;
   const toggleGroup = (key, defaultOpen = true) =>
     setExpanded((prev) => ({ ...prev, [key]: !(prev[key] ?? defaultOpen) }));
@@ -70,7 +80,9 @@ export function UsersPanel({
     return GENDER_GROUPS.map((group) => ({
       ...group,
       users: sorted.filter((user) =>
-        group.match ? user.gender === group.match : !KNOWN_GENDERS.has(user.gender),
+        group.match
+          ? user.gender === group.match
+          : !KNOWN_GENDERS.has(user.gender),
       ),
     })).filter((group) => group.users.length > 0);
   }, [users, friendLogins]);
@@ -102,7 +114,9 @@ export function UsersPanel({
               title={`${isFriendUser ? "Друг · " : ""}${getStatusLabel(
                 user.status,
               )} · Додати користувача у форму повідомлення`}
-              style={{ "--user-color": getEffectiveColorHex(user.color, isDarkTheme) }}
+              style={{
+                "--user-color": getEffectiveColorHex(user.color, isDarkTheme),
+              }}
               onClick={() => onNicknameClick?.(user.login)}
             >
               <span className="app-sidebar-status-emoji">
@@ -141,6 +155,7 @@ export function UsersPanel({
   };
 
   const isEmpty = groups.length === 0;
+  const filtered = groups.find((group) => group.key === filter)?.users ?? [];
 
   return (
     <>
@@ -160,41 +175,67 @@ export function UsersPanel({
         </select>
       </div>
 
-      <AppScrollbar className="app-panel-scroll">
-        {isEmpty ? (
-          <div className="app-sidebar-empty">
-            У кімнаті поки нікого немає
-          </div>
-        ) : (
-          <div className="app-sidebar-list">
-            {groups.map((group) =>
-              renderGroup({
-                key: group.key,
-                label: group.label,
-                count: group.users.length,
-                children: group.users.map(renderUser),
-              }),
-            )}
-          </div>
-        )}
+      <div className="app-users-filter" role="group" aria-label="Фільтр списку">
+        {FILTERS.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            className={`app-users-filter-btn${filter === key ? " is-active" : ""}`}
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-        {/* Персональні списки — завжди в кінці, після всіх груп. */}
-        <div className="app-sidebar-list">
-          {renderGroup({
-            key: "friends",
-            label: "Друзі",
-            count: friendsCount,
-            defaultOpen: false,
-            children: <FriendsList />,
-          })}
-          {renderGroup({
-            key: "blocked",
-            label: "Заблоковані",
-            count: blockedCount,
-            defaultOpen: false,
-            children: <BlockedUsersList />,
-          })}
-        </div>
+      <AppScrollbar className="app-panel-scroll">
+        {filter === "friends" && <FriendsList />}
+        {filter === "blocked" && <BlockedUsersList />}
+        {["male", "female", "other"].includes(filter) &&
+          (filtered.length ? (
+            <div className="app-sidebar-list">{filtered.map(renderUser)}</div>
+          ) : (
+            <div className="app-sidebar-empty">Нікого немає</div>
+          ))}
+        {filter === "all" && (
+          <>
+            {isEmpty ? (
+              <div className="app-sidebar-empty">
+                У кімнаті поки нікого немає
+              </div>
+            ) : (
+              <div className="app-sidebar-list">
+                {groups.map((group) =>
+                  renderGroup({
+                    key: group.key,
+                    label: group.label,
+                    count: group.users.length,
+                    children: group.users.map(renderUser),
+                  }),
+                )}
+              </div>
+            )}
+
+            {/* Персональні списки — завжди в кінці, після всіх груп. */}
+            <div className="app-sidebar-list">
+              {renderGroup({
+                key: "friends",
+                label: "Друзі",
+                count: friendsCount,
+                defaultOpen: false,
+                children: <FriendsList />,
+              })}
+              {renderGroup({
+                key: "blocked",
+                label: "Заблоковані",
+                count: blockedCount,
+                defaultOpen: false,
+                children: <BlockedUsersList />,
+              })}
+            </div>
+          </>
+        )}
       </AppScrollbar>
     </>
   );

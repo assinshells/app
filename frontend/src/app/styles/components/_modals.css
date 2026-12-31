@@ -32,9 +32,56 @@
 }
 
 /* Оболонка .modal-content для всіх модалок застосунку. */
-.app-modal {
+.modal {
+  --ui-body-bg: var(--auth-card-bg);
+  --ui-body-color: var(--auth-text);
+  --ui-secondary-color: var(--auth-muted);
+  --ui-secondary-bg: var(--auth-field-bg);
+  --ui-border-color: var(--auth-border);
+  --ui-border-radius: 0.625rem;
+  --ui-primary: var(--auth-link);
+  --ui-primary-rgb: var(--auth-primary-rgb);
+  --ui-danger: var(--auth-danger);
+}
+
+.modal-content.app-modal {
+  border: 1px solid var(--ui-border-color);
   border-radius: var(--ui-border-radius);
-  border: none;
+  background: var(--ui-body-bg);
+  color: var(--ui-body-color);
+}
+
+/* Модалки підтвердження: заголовок і кнопки як у решті інтерфейсу */
+.app-modal-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.app-modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0 1rem 1rem;
+}
+
+.app-modal-actions .btn {
+  flex: 1 1 0;
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+}
+
+.app-modal-actions .btn-secondary {
+  border: 1px solid var(--ui-border-color);
+  background: var(--ui-secondary-bg);
+  color: var(--ui-body-color);
+}
+
+.app-modal-actions .btn-danger {
+  border: 1px solid var(--ui-danger);
+  background: var(--ui-danger);
+  color: var(--ui-body-bg);
 }
 
 /* =========================================================
