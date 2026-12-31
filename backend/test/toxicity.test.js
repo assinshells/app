@@ -38,8 +38,8 @@ test("словники сервера, винятки, вимкнені кате
 });
 
 test("бот відповідає залежно від порушення та номера", () => {
-  const reply = (strike, category = "profanity") => botReply({ login: "vasya", text: "бля", category, strike, botName: "Безхатько" });
-  assert.equal(reply(1), "vasya, ану не матюкайся. (с) Безхатько");
-  assert.match(reply(2, "threat"), /погрози.*Останнє попередження/);
+  const reply = (strike, category = "profanity") => botReply({ login: "vasya", text: "бля", category, strike });
+  assert.equal(reply(1), "@vasya Ану не матюкайся.");
+  assert.match(reply(2, "threat"), /Погрози.*Останнє попередження/);
   assert.match(reply(3), /третій раз не повторюю/);
 });

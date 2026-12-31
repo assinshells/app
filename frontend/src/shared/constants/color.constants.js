@@ -128,3 +128,10 @@ export const getVisibleColorOptions = (isDarkTheme) =>
  */
 export const getDefaultColorForTheme = (isDarkTheme) =>
   isDarkTheme ? "white" : DEFAULT_COLOR;
+
+// Колір тексту бота-смотрящого. Навмисно не входить у COLOR_OPTIONS,
+// тому користувач обрати його не може.
+const MODERATOR_COLOR = Object.freeze({ hex: "#a21caf", hexDark: "#e879f9" });
+
+export const getModeratorColorHex = (isDarkTheme) =>
+  isDarkTheme ? MODERATOR_COLOR.hexDark : MODERATOR_COLOR.hex;

@@ -12,6 +12,7 @@ import { QUIZ_BOT_LOGIN } from "../constants/quiz.constants.js";
  * @property {{id: string}|null} image - вкладення (саме зображення завантажується
  *   окремо за GET /api/images/:id, у повідомленні лише його id)
  * @property {boolean} isBot - повідомлення бота вікторини (фронтенд виділяє його стилем)
+ * @property {boolean} isModerator - повідомлення бота-смотрящого
  * @property {string} color - колір повідомлення/ніка автора на момент відправлення,
  *   одне з COLOR_OPTIONS (constants/auth.constants.js — повний спектр з 20 відтінків)
  * @property {boolean} bold - жирний текст автора (users.text_bold)
@@ -29,5 +30,6 @@ export const toMessageDto = (row) => ({
   color: row.author_color ?? row.color ?? DEFAULT_COLOR,
   bold: Boolean(row.author_bold ?? row.bold),
   italic: Boolean(row.author_italic ?? row.italic),
+  isModerator: row.author_bot === "moderator" || Boolean(row.isModerator),
   isBot: Boolean(row.author_bot || row.isBot) || (row.author_login ?? row.author) === QUIZ_BOT_LOGIN,
 });

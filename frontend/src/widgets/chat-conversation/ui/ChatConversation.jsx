@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Pause } from "lucide-react";
 
 import { formatMessageTime } from "@shared/lib/message.js";
-import { getEffectiveColorHex } from "@shared/constants/color.constants.js";
+import { getEffectiveColorHex, getModeratorColorHex } from "@shared/constants/color.constants.js";
 import { useIsDarkTheme } from "@shared/lib/theme.js";
 import { getSystemVerb, hasRoomLink } from "@shared/lib/systemMessage.js";
 import { ROOMS_BY_ID } from "@features/chat/constants/rooms.constants.js";
@@ -348,7 +348,9 @@ export function ChatConversation({
               // від того, в якій темі автор його обирав. Нік автора при
               // цьому колір взагалі не змінює — залишається звичайним,
               // крім власного (він завжди червоний, .nickname-own).
-              const messageColorHex = getEffectiveColorHex(message.color, isDarkTheme);
+              const messageColorHex = message.isModerator
+                ? getModeratorColorHex(isDarkTheme)
+                : getEffectiveColorHex(message.color, isDarkTheme);
 
               const parsed = parseMessageText(message.text);
               const { recipients } = parsed;
@@ -364,7 +366,7 @@ export function ChatConversation({
                   key={message.id}
                   data-message-id={message.id}
                   className={`message ${isOwn ? "message-user" : "message-other"}${
-                    message.isBot ? " message-bot" : ""
+                    message.isBot && !message.isModerator ? " message-bot" : ""
                   }`}
                 >
 
@@ -391,6 +393,8 @@ export function ChatConversation({
                         <span className="message-author nickname-own">
                           {message.author}
                         </span>
+                      ) : message.isBot ? (
+                        <span className="message-author">{message.author}</span>
                       ) : (
                         <button
                           type="button"

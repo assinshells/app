@@ -83,7 +83,8 @@ test("три Strike: два попередження, потім «Бєспрє�
   await sleep(300);
   assert.equal(boss.seen.some((m) => m.text === "бля"), false);
   const last = boss.seen.at(-1);
-  assert.match(last.text, /третій раз не повторюю.*Безхатько/);
+  assert.match(last.text, /^@vasya Я третій раз не повторюю\.$/);
+  assert.equal(last.isModerator, true);
   assert.equal(last.isBot, true);
   const moved = await usr.ask("room:join", { room: "kyiv" });
   assert.equal(moved.room, "bespredel");

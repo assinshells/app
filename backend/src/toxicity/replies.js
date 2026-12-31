@@ -19,11 +19,12 @@ const THIRD = { uk: "Я третій раз не повторюю", ru: "Я тр
 
 export const languageOf = (text) => (/[іїєґ]/i.test(text) || !/[ыэъё]/i.test(text) ? "uk" : "ru");
 
-export function botReply({ login, text, category, strike, botName }) {
+export function botReply({ login, text, category, strike }) {
   const lang = languageOf(text);
   const body =
     strike >= 3 ? THIRD[lang]
     : strike === 2 ? `${FIRST[lang][category]}! ${SECOND[lang]}`
     : FIRST[lang][category];
-  return `${login}, ${body[0].toLowerCase()}${body.slice(1)}${strike === 2 ? "!" : "."} (с) ${botName}`;
+  // "@login " — той самий формат, що й у повідомлення користувача адресату.
+  return `@${login} ${body}${strike === 2 ? "!" : "."}`;
 }

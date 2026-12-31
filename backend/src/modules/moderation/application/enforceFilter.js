@@ -33,7 +33,6 @@ export function createEnforceFilter({ filter, users, bans, presence, access, ref
     const reply = botReply({
       login, text: body, category,
       strike: confine ? 3 : Math.min(strike, 2),
-      botName: moderator.login,
     });
 
     if (!confine) {

@@ -33,6 +33,6 @@ export const ModBot = {
     const bot = await ToxicityRepository.findBot(KEY);
     if (!bot) return;
     const created = await MessageRepository.create({ authorId: bot.id, text, room });
-    io.to(room).emit(SOCKET_EVENTS.MESSAGE_NEW, toMessageDto({ ...created, author: bot.login, color: bot.color, isBot: true }));
+    io.to(room).emit(SOCKET_EVENTS.MESSAGE_NEW, toMessageDto({ ...created, author: bot.login, color: bot.color, isBot: true, isModerator: true }));
   },
 };
