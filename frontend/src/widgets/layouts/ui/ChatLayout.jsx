@@ -5,7 +5,7 @@ import { ChatConversation } from "@widgets/chat-conversation";
 import { ChatComposer } from "@widgets/chat-composer";
 import { LogoutConfirmModal } from "@features/auth/logout/ui/LogoutConfirmModal.jsx";
 import { SidePanel } from "@widgets/side-panel";
-import { ChatSidebar, PrivateChatView, SectionView } from "@widgets/chat-sidebar";
+import { ChatSidebar, PrivateChatView, PrivateEmptyView, SectionView } from "@widgets/chat-sidebar";
 import {
   updateColor as updateColorRest,
   updateTextStyle as updateTextStyleRest,
@@ -149,11 +149,17 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
   // Приватний діалог, що замінює загальний чат.
   const privateLogin = useDmStore((state) => state.panelLogin);
 
-  // Розділ галереї, що займає місце чату.
+  // Усі вкладки, крім кімнат, мають власний вміст на місці чату.
+  const tab = useSidebarStore((state) => state.tab);
   const section = useSidebarStore((state) =>
-    state.tab === SIDEBAR_TABS.GALLERY ? state.gallerySection : null,
+    state.tab === SIDEBAR_TABS.GALLERY
+      ? state.gallerySection
+      : state.tab === SIDEBAR_TABS.SETTINGS
+        ? state.settingsSection
+        : null,
   );
-  const covered = Boolean(privateLogin || section);
+  const isPrivateTab = tab === SIDEBAR_TABS.PRIVATE;
+  const covered = Boolean(privateLogin || section || isPrivateTab);
 
   // Телефон: сайдбар відкривається іконками нижньої панелі.
   const sidebarOpen = useSidebarStore((state) => state.mobileOpen);
@@ -311,8 +317,6 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
         onSelectRoom={handleSelectRoom}
         onNicknameClick={handlePanelNicknameClick}
         onStatusChange={handleStatusChange}
-        onColorChange={handleColorChange}
-        onTextStyleChange={handleTextStyleChange}
         logoutModalId={LOGOUT_MODAL_ID}
       />
 
@@ -371,8 +375,14 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
           />
         </div>
         {privateLogin && <PrivateChatView login={privateLogin} />}
+        {isPrivateTab && !privateLogin && <PrivateEmptyView />}
         {section && (
-          <SectionView section={section} />
+          <SectionView
+            tab={tab}
+            section={section}
+            onColorChange={handleColorChange}
+            onTextStyleChange={handleTextStyleChange}
+          />
         )}
       </div>
 

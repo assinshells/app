@@ -5,9 +5,8 @@ import { DialogsList } from "@widgets/private-chat";
 import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
 import { useGalleryReviewStore } from "@shared/lib/galleryReviewStore.js";
-import { GALLERY_SECTIONS } from "../model/sections.js";
+import { GALLERY_SECTIONS, SETTINGS_SECTIONS } from "../model/sections.js";
 import { SectionList } from "./SectionList.jsx";
-import { SettingsList } from "./SettingsList.jsx";
 
 const ROOM_VIEWS = [
   { id: "rooms", label: "Кімнати" },
@@ -31,8 +30,6 @@ export function ChatSidebar({
   onSelectRoom,
   onNicknameClick,
   onStatusChange,
-  onColorChange,
-  onTextStyleChange,
   logoutModalId,
 }) {
   const canReview = useCurrentUserStore((state) => state.canReviewPhotos);
@@ -95,10 +92,7 @@ export function ChatSidebar({
         )}
         {tab === SIDEBAR_TABS.SETTINGS && (
           <>
-            <SettingsList
-              onColorChange={onColorChange}
-              onTextStyleChange={onTextStyleChange}
-            />
+            <SectionList items={SETTINGS_SECTIONS} storeKey="settingsSection" />
             <button
               type="button"
               className="app-sidebar-theme-btn app-sidebar-section app-sidebar-logout"

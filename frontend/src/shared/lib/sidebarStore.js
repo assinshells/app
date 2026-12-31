@@ -16,9 +16,9 @@ export const useSidebarStore = create((set) => ({
   mobileOpen: false,
   // Вкладка всередині сайдбара кімнат: "rooms" | "users".
   roomsView: "rooms",
-  // Відкриті розділи галереї й налаштувань (null — розділ не обрано).
+  // Відкриті розділи галереї й налаштувань (за замовчуванням — перші).
   gallerySection: "common",
-  settingsSection: null,
+  settingsSection: "profile",
 
   openSection: (key, id) => set({ [key]: id, mobileOpen: false }),
 

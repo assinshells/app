@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Search, Trash2, X } from "lucide-react";
+import { Check, Trash2, X } from "lucide-react";
 
 import {
   approveGalleryPhoto,
@@ -347,9 +347,6 @@ export function CommonGalleryPanel() {
 
       <form className="gallery-search" role="search" onSubmit={applySearchNow}>
         <div className="input-group">
-          <span className="input-group-text" aria-hidden="true">
-            <Search size={16} />
-          </span>
           <input
             type="text"
             className="form-control"

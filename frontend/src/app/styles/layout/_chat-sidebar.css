@@ -246,31 +246,6 @@
   font-weight: 600;
 }
 
-/* Налаштування: усі розділи розкриваються в самому сайдбарі */
-.app-settings {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.app-settings-body {
-  border-bottom: 1px solid var(--ui-border-color);
-  background: var(--ui-secondary-bg);
-}
-
-.app-settings-body > .app-panel-overlay:first-child {
-  position: static;
-  background: transparent;
-}
-
-.app-settings-body > .app-panel-overlay:first-child > .app-panel-header {
-  display: none;
-}
-
-.app-settings-body > .app-panel-overlay:first-child > .app-panel-overlay-body {
-  overflow: visible;
-}
-
 /* Вкладки "Кімнати / Користувачі" у заголовку сайдбара */
 .app-sidebar-tabs {
   display: flex;
@@ -293,4 +268,49 @@
 .app-sidebar-tab.is-active {
   border-bottom-color: var(--ui-primary);
   color: var(--ui-primary);
+}
+
+/* Компактний список статусу */
+.app-sidebar-status .form-select-sm {
+  min-height: 0;
+  height: 2rem;
+  padding-block: 0.25rem;
+  font-size: 0.8rem;
+}
+
+/* Налаштування: картка по центру вікна в стилі сайдбара */
+.section-body.is-settings {
+  box-sizing: border-box;
+  width: min(100% - 2rem, 40rem);
+  margin: 1rem auto;
+  overflow: hidden;
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+}
+
+.private-placeholder {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--ui-secondary-color);
+  text-align: center;
+}
+
+/* На десктопі список поруч — "Назад" у шапці вмісту не потрібна */
+@media (min-width: 992px) {
+  .chat-header-btn.chat-header-back {
+    display: none;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .section-body.is-settings {
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
 }

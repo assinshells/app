@@ -162,7 +162,7 @@ export function UsersPanel({
       <div className="app-sidebar-status">
         <StatusIcon status={status} size={14} />
         <select
-          className="form-select"
+          className="form-select form-select-sm"
           aria-label="Ваш статус"
           value={status}
           onChange={(e) => onStatusChange?.(e.target.value)}

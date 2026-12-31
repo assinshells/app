@@ -4,6 +4,7 @@ import { useDmStore } from "@features/dm";
 import { PrivateChat } from "@widgets/private-chat";
 import { getEffectiveColorHex } from "@shared/constants/color.constants.js";
 import { useIsDarkTheme } from "@shared/lib/theme.js";
+import { useSidebarStore } from "@shared/lib/sidebarStore.js";
 
 /** PrivateChatView — приватний діалог на місці загального чату. */
 export function PrivateChatView({ login }) {
@@ -18,10 +19,13 @@ export function PrivateChatView({ login }) {
           <div className="chat-header-start">
             <button
               type="button"
-              className="chat-header-btn"
-              title="До загального чату"
-              aria-label="До загального чату"
-              onClick={close}
+              className="chat-header-btn chat-header-back"
+              title="До списку діалогів"
+              aria-label="До списку діалогів"
+              onClick={() => {
+                close();
+                useSidebarStore.setState({ mobileOpen: true });
+              }}
             >
               <ArrowLeft size={20} />
             </button>
