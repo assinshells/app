@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Images, MessageCircle, MessagesSquare, Power, Settings, Users } from "lucide-react";
+import { Images, MessageCircle, MessagesSquare, Power, Settings } from "lucide-react";
 
 import { useDmStore } from "@features/dm";
 import brandImage from "@shared/assets/logo/dump-icon.png";
@@ -30,7 +30,7 @@ export function AppRail({ logoutModalId, online }) {
     if (canReview) refreshPending();
   }, [canReview, tab, refreshPending]);
 
-  // Вкладки "Загальний чат" і "Користувачі" повертають у загальний чат.
+  // Усі вкладки, крім приватних повідомлень, повертають у загальний чат.
   const select = (id) => {
     if (id !== SIDEBAR_TABS.PRIVATE) closeConversation();
     selectTab(id);
@@ -38,7 +38,6 @@ export function AppRail({ logoutModalId, online }) {
 
   const items = [
     { id: SIDEBAR_TABS.ROOMS, label: online ? "Загальний чат" : "Загальний чат (підключення…)", Icon: MessagesSquare },
-    { id: SIDEBAR_TABS.USERS, label: "Користувачі", Icon: Users },
     { id: SIDEBAR_TABS.PRIVATE, label: "Приватні повідомлення", Icon: MessageCircle, count: unread },
     { id: SIDEBAR_TABS.GALLERY, label: "Фотогалерея", Icon: Images, count: canReview ? pending : 0 },
     { id: SIDEBAR_TABS.SETTINGS, label: "Налаштування", Icon: Settings },

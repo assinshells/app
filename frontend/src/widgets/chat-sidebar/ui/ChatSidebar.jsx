@@ -9,9 +9,13 @@ import { GALLERY_SECTIONS } from "../model/sections.js";
 import { SectionList } from "./SectionList.jsx";
 import { SettingsList } from "./SettingsList.jsx";
 
+const ROOM_VIEWS = [
+  { id: "rooms", label: "Кімнати" },
+  { id: "users", label: "Користувачі" },
+];
+
 const TITLES = {
   [SIDEBAR_TABS.ROOMS]: "Кімнати",
-  [SIDEBAR_TABS.USERS]: "Користувачі",
   [SIDEBAR_TABS.PRIVATE]: "Приватні повідомлення",
   [SIDEBAR_TABS.GALLERY]: "Фотогалерея",
   [SIDEBAR_TABS.SETTINGS]: "Налаштування",
@@ -36,25 +40,43 @@ export function ChatSidebar({
   const tab = useSidebarStore((state) => state.tab);
   const open = useSidebarStore((state) => state.mobileOpen);
   const close = useSidebarStore((state) => state.closeMobile);
+  const roomsView = useSidebarStore((state) => state.roomsView);
+  const isRooms = tab === SIDEBAR_TABS.ROOMS;
 
   return (
     <>
       <aside className={`app-sidebar${open ? " is-open" : ""}`} aria-label={TITLES[tab]}>
         <div className="app-sidebar-title">
-          <h2>{TITLES[tab]}</h2>
+          {isRooms ? (
+            <div className="app-sidebar-tabs" role="group" aria-label="Кімнати та користувачі">
+              {ROOM_VIEWS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`app-sidebar-tab${roomsView === id ? " is-active" : ""}`}
+                  aria-pressed={roomsView === id}
+                  onClick={() => useSidebarStore.setState({ roomsView: id })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <h2>{TITLES[tab]}</h2>
+          )}
           <button type="button" className="chat-header-btn app-sidebar-close" title="Закрити" aria-label="Закрити" onClick={close}>
             <X size={20} />
           </button>
         </div>
 
-        {tab === SIDEBAR_TABS.ROOMS && (
+        {isRooms && roomsView === "rooms" && (
           <RoomsPanel
             activeRoom={activeRoom}
             roomCounts={roomCounts}
             onSelectRoom={onSelectRoom}
           />
         )}
-        {tab === SIDEBAR_TABS.USERS && (
+        {isRooms && roomsView === "users" && (
           <UsersPanel
             login={login}
             users={users}

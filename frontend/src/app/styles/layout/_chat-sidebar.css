@@ -270,3 +270,27 @@
 .app-settings-body > .app-panel-overlay:first-child > .app-panel-overlay-body {
   overflow: visible;
 }
+
+/* Вкладки "Кімнати / Користувачі" у заголовку сайдбара */
+.app-sidebar-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  align-self: stretch;
+  gap: 0.25rem;
+}
+
+.app-sidebar-tab {
+  flex: 1 1 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ui-secondary-color);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-sidebar-tab.is-active {
+  border-bottom-color: var(--ui-primary);
+  color: var(--ui-primary);
+}

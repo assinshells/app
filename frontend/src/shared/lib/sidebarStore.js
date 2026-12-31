@@ -6,7 +6,6 @@ import { create } from "zustand";
  */
 export const SIDEBAR_TABS = Object.freeze({
   ROOMS: "rooms",
-  USERS: "users",
   PRIVATE: "private",
   GALLERY: "gallery",
   SETTINGS: "settings",
@@ -15,6 +14,8 @@ export const SIDEBAR_TABS = Object.freeze({
 export const useSidebarStore = create((set) => ({
   tab: SIDEBAR_TABS.ROOMS,
   mobileOpen: false,
+  // Вкладка всередині сайдбара кімнат: "rooms" | "users".
+  roomsView: "rooms",
   // Відкриті розділи галереї й налаштувань (null — розділ не обрано).
   gallerySection: "common",
   settingsSection: null,
