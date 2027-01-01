@@ -25,3 +25,9 @@ export class GalleryReviewForbiddenException extends BaseException {
     super(GALLERY_ERRORS.REVIEW_FORBIDDEN, HTTP_STATUS.FORBIDDEN, "GALLERY_REVIEW_FORBIDDEN");
   }
 }
+
+export class GalleryBlockedException extends BaseException {
+  constructor() {
+    super(GALLERY_ERRORS.BLOCKED, HTTP_STATUS.FORBIDDEN, "GALLERY_COMMENT_BLOCKED");
+  }
+}

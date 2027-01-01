@@ -15,21 +15,7 @@ import {
   GalleryReviewForbiddenException,
   GalleryValidationException,
 } from "../exceptions/gallery.exceptions.js";
-
-const toOwnDto = (row) => ({
-  id: String(row.id),
-  size: row.size,
-  status: row.status,
-  createdAt: row.created_at,
-});
-
-const toFeedDto = (row) => ({
-  id: String(row.id),
-  size: row.size,
-  status: row.status,
-  createdAt: row.created_at,
-  owner: { login: row.owner_login, color: row.owner_color },
-});
+import { toOwnDto, toFeedDto } from "../dto/gallery.dto.js";
 
 const isValidId = (id) => /^\d{1,18}$/.test(String(id));
 
@@ -56,6 +42,8 @@ const parseLimit = (limit) => {
   return Math.min(n, GALLERY_PAGE.MAX);
 };
 
+const escapeLike = (text) => text.replace(/[\\%_]/g, "\\$&");
+
 /**
  * parseSearch — запит "за ніком" -> LIKE-шаблон '%запит%' або null (без
  * фільтра). Обрізає пробіли й довжину, екранує % _ \ — щоб запит "a_b"
@@ -66,16 +54,18 @@ const parseSearch = (search) => {
   if (typeof search !== "string") return null;
   const text = search.trim().slice(0, GALLERY_SEARCH_MAX_LENGTH);
   if (!text) return null;
-  return `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+  return `%${escapeLike(text)}%`;
 };
 
-async function loadFeed({ status, before, limit, search }) {
+async function loadFeed({ status, before, limit, search, owner, viewerId }) {
   const size = parseLimit(limit);
   const rows = await GalleryRepository.listFeed({
     status,
     before: parseBefore(before),
     limit: size,
-    loginPattern: parseSearch(search),
+    // owner — точний нік (іконка фотоапарата в списку користувачів).
+    loginPattern: owner ? escapeLike(String(owner).slice(0, GALLERY_SEARCH_MAX_LENGTH)) : parseSearch(search),
+    viewerId: Number(viewerId),
   });
   return {
     photos: rows.slice(0, size).map(toFeedDto),
@@ -118,14 +108,14 @@ export const GalleryService = {
   },
 
   /** Загальна галерея: схвалені фото всіх користувачів, нові першими. */
-  listPublic({ before, limit, search }) {
-    return loadFeed({ status: PHOTO_STATUS.APPROVED, before, limit, search });
+  listPublic(params) {
+    return loadFeed({ ...params, status: PHOTO_STATUS.APPROVED });
   },
 
   /** Черга перевірки: непроверені фото всіх користувачів. Лише для reviewer. */
   async listReview({ userId, before, limit, search }) {
     await assertReviewer(userId);
-    const feed = await loadFeed({ status: PHOTO_STATUS.PENDING, before, limit, search });
+    const feed = await loadFeed({ status: PHOTO_STATUS.PENDING, before, limit, search, viewerId: userId });
     // pendingCount — ЗАГАЛЬНА кількість (для бейджа), не залежить від пошуку.
     const pendingCount = await GalleryRepository.countByStatus(PHOTO_STATUS.PENDING);
     return { ...feed, pendingCount };

@@ -10,9 +10,11 @@ import {
 } from "@shared/api/gallery.api.js";
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
 import { useGalleryReviewStore } from "@shared/lib/galleryReviewStore.js";
-import { ImageLightbox } from "@shared/ui/image-viewer";
+import { useGalleryActivityStore } from "@shared/lib/galleryActivityStore.js";
 
 import { GalleryThumb } from "./GalleryThumb.jsx";
+import { PhotoStats } from "./PhotoStats.jsx";
+import { PhotoViewer } from "./PhotoViewer.jsx";
 
 const MODE_APPROVED = "approved";
 const MODE_PENDING = "pending";
@@ -22,10 +24,10 @@ const SEARCH_DEBOUNCE_MS = 350;
 // Дзеркалить backend GALLERY_SEARCH_MAX_LENGTH (довший нік неможливий).
 const SEARCH_MAX_LENGTH = 32;
 
-const fetchFeedPage = (mode, before, query) =>
+const fetchFeedPage = (mode, before, query, owner) =>
   mode === MODE_PENDING
     ? fetchReviewGallery({ before, query })
-    : fetchPublicGallery({ before, query });
+    : fetchPublicGallery({ before, query, owner });
 
 /**
  * GalleryFeed — сітка фото ВСІХ користувачів: схвалені (усім) або
@@ -36,7 +38,7 @@ const fetchFeedPage = (mode, before, query) =>
  * Хто перевіряє: у черзі — "Схвалити" і "Видалити" (на плитці й у
  * повноекранному перегляді), у загальній — "Видалити".
  */
-function GalleryFeed({ mode, canReview, query }) {
+function GalleryFeed({ mode, canReview, query, owner }) {
   const setPendingCount = useGalleryReviewStore((state) => state.setPendingCount);
   const adjustPending = useGalleryReviewStore((state) => state.adjust);
 
@@ -59,7 +61,7 @@ function GalleryFeed({ mode, canReview, query }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetchFeedPage(mode, undefined, query)
+    fetchFeedPage(mode, undefined, query, owner)
       .then((data) => {
         if (cancelled) return;
         setPhotos(data.photos);
@@ -71,11 +73,11 @@ function GalleryFeed({ mode, canReview, query }) {
     return () => {
       cancelled = true;
     };
-  }, [mode, query, setPendingCount]);
+  }, [mode, query, owner, setPendingCount]);
 
   const reload = () => {
     setStatus("loading");
-    fetchFeedPage(mode, undefined, query)
+    fetchFeedPage(mode, undefined, query, owner)
       .then(applyFirstPage)
       .catch(() => setStatus("error"));
   };
@@ -85,7 +87,7 @@ function GalleryFeed({ mode, canReview, query }) {
     setLoadingMore(true);
     setNotice(null);
     try {
-      const data = await fetchFeedPage(mode, photos[photos.length - 1].id, query);
+      const data = await fetchFeedPage(mode, photos[photos.length - 1].id, query, owner);
       // Сторінки йдуть за id, але між запитами список міг змінитись
       // (схвалили/видалили) — відсікаємо дублі за id.
       setPhotos((prev) => {
@@ -150,7 +152,8 @@ function GalleryFeed({ mode, canReview, query }) {
   };
 
   let emptyText;
-  if (query) emptyText = `Нічого не знайдено за ніком «${query}»`;
+  if (owner) emptyText = `У користувача ${owner} немає фото в галереї`;
+  else if (query) emptyText = `Нічого не знайдено за ніком «${query}»`;
   else if (mode === MODE_PENDING) emptyText = "Немає фото, що чекають перевірки";
   else emptyText = "У галереї поки немає фото";
 
@@ -197,6 +200,7 @@ function GalleryFeed({ mode, canReview, query }) {
                   <span className="gallery-tile-author" title={photo.owner.login}>
                     {photo.owner.login}
                   </span>
+                  {mode === MODE_APPROVED && <PhotoStats photo={photo} />}
                   {openingId === photo.id && (
                     <span className="gallery-tile-loading">
                       <span className="spinner-border spinner-border-sm" aria-hidden="true" />
@@ -249,9 +253,13 @@ function GalleryFeed({ mode, canReview, query }) {
       )}
 
       {viewer && (
-        <ImageLightbox
+        <PhotoViewer
+          key={viewer.photo.id}
+          photo={viewer.photo}
           src={viewer.src}
-          alt={`Фото користувача ${viewer.photo.owner.login}`}
+          onChange={(id, next) =>
+            setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...next } : p)))
+          }
           onClose={() => setViewer(null)}
           actions={
             canReview ? (
@@ -296,22 +304,41 @@ export function CommonGalleryPanel() {
 
   // search — те, що в полі; query — застосований (з затримкою) запит, за
   // яким реально шукаємо. Пошук діє на обидві вкладки.
-  const [search, setSearch] = useState("");
+  // Іконка фотоапарата в списку користувачів відкриває фото одного автора.
+  const [initialOwner] = useState(() => useGalleryActivityStore.getState().ownerRequest);
+  const [search, setSearch] = useState(initialOwner ?? "");
   const [query, setQuery] = useState("");
+  const [owner, setOwner] = useState(initialOwner);
 
   useEffect(() => {
+    useGalleryActivityStore.getState().showOwner(null);
+    // Запит, що прийшов, коли галерея вже відкрита.
+    return useGalleryActivityStore.subscribe(({ ownerRequest }) => {
+      if (!ownerRequest) return;
+      setOwner(ownerRequest);
+      setSearch(ownerRequest);
+      setQuery("");
+      setTab(MODE_APPROVED);
+      useGalleryActivityStore.getState().showOwner(null);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (owner) return undefined;
     const timer = setTimeout(() => setQuery(search.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, owner]);
 
   const applySearchNow = (e) => {
     e.preventDefault();
+    setOwner(null);
     setQuery(search.trim());
   };
 
   const clearSearch = () => {
     setSearch("");
     setQuery("");
+    setOwner(null);
   };
 
   // На випадок, якщо право зняли, поки вкладка "На перевірці" була відкрита.
@@ -355,7 +382,10 @@ export function CommonGalleryPanel() {
             maxLength={SEARCH_MAX_LENGTH}
             autoComplete="off"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setOwner(null);
+              setSearch(e.target.value);
+            }}
           />
           {search && (
             <button
@@ -372,7 +402,13 @@ export function CommonGalleryPanel() {
       </form>
 
       {/* key: при зміні вкладки або пошуку стрічка завантажується заново. */}
-      <GalleryFeed key={`${mode}:${query}`} mode={mode} canReview={canReview} query={query} />
+      <GalleryFeed
+        key={`${mode}:${query}:${owner}`}
+        mode={mode}
+        canReview={canReview}
+        query={query}
+        owner={owner}
+      />
     </div>
   );
 }

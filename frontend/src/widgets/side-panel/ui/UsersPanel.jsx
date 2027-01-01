@@ -1,8 +1,11 @@
-import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Camera, ChevronDown, Send } from "lucide-react";
 
 import { useFriendStore, FriendsList } from "@features/friends";
 import { useBlockStore, BlockedUsersList } from "@features/block";
+import { useDmStore } from "@features/dm";
+import { useGalleryActivityStore } from "@shared/lib/galleryActivityStore.js";
+import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
 import { getEffectiveColorHex } from "@shared/constants/color.constants.js";
 import {
   STATUS_OPTIONS,
@@ -60,6 +63,37 @@ export function UsersPanel({
   const blockedCount = useBlockStore((state) => state.blocked.length);
   const isDarkTheme = useIsDarkTheme();
 
+  const photoOwners = useGalleryActivityStore((state) => state.owners);
+  const refreshOwners = useGalleryActivityStore((state) => state.refreshOwners);
+  // Склад кімнати змінився — оновлюємо, у кого є фото.
+  useEffect(() => {
+    refreshOwners();
+  }, [users.length, refreshOwners]);
+
+  const openPhotos = (nick) => {
+    useGalleryActivityStore.getState().showOwner(nick);
+    useDmStore.getState().closeConversation();
+    useSidebarStore.setState({ tab: SIDEBAR_TABS.GALLERY, gallerySection: "common", mobileOpen: false });
+  };
+
+  const writePrivate = (user) => {
+    useDmStore.getState().openConversation(user.login, user.color);
+    useSidebarStore.getState().closeMobile();
+  };
+
+  const renderPhotoButton = (user) =>
+    photoOwners.has(user.login) && (
+      <button
+        type="button"
+        className="user-action"
+        title="Фото користувача"
+        aria-label={`Фото користувача ${user.login}`}
+        onClick={() => openPhotos(user.login)}
+      >
+        <Camera size={15} />
+      </button>
+    );
+
   // Стан розгортання груп: за замовчуванням групи за статтю розгорнуті,
   // "Друзі" і "Заблоковані" — згорнуті. Явно змінені користувачем значення
   // лишаються, навіть якщо група тимчасово зникає (порожня).
@@ -104,7 +138,8 @@ export function UsersPanel({
             </span>
             {user.login}
           </span>
-        ) : (
+        ) : null}
+        {isOwn ? renderPhotoButton(user) : (
           <>
             <button
               type="button"
@@ -123,6 +158,16 @@ export function UsersPanel({
                 <StatusIcon status={user.status} />
               </span>
               {user.login}
+            </button>
+            {renderPhotoButton(user)}
+            <button
+              type="button"
+              className="user-action user-action-dm"
+              title="Надіслати приватне повідомлення"
+              aria-label={`Приватне повідомлення для ${user.login}`}
+              onClick={() => writePrivate(user)}
+            >
+              <Send size={15} />
             </button>
           </>
         )}

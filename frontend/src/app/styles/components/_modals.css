@@ -32,7 +32,8 @@
 }
 
 /* Оболонка .modal-content для всіх модалок застосунку. */
-.modal {
+.modal,
+.photo-viewer {
   --ui-body-bg: var(--auth-card-bg);
   --ui-body-color: var(--auth-text);
   --ui-secondary-color: var(--auth-muted);

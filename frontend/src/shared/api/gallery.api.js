@@ -68,9 +68,9 @@ export const uploadGalleryPhoto = async ({ image, thumb }) => {
  *
  * @returns {Promise<{ photos: Array<{ id: string, status: string, createdAt: string, owner: { login: string, color: string } }>, hasMore: boolean }>}
  */
-export const fetchPublicGallery = ({ before, query } = {}) =>
+export const fetchPublicGallery = ({ before, query, owner } = {}) =>
   apiClient
-    .get("/api/gallery/public", { params: { before, limit: 30, q: query || undefined } })
+    .get("/api/gallery/public", { params: { before, limit: 30, q: query || undefined, owner } })
     .then((r) => r.data);
 
 /**
@@ -107,3 +107,18 @@ export function clearGalleryCache() {
     cache.clear();
   }
 }
+
+const url = (id, tail) => `/api/gallery/${encodeURIComponent(id)}${tail}`;
+const data = (r) => r.data;
+
+export const fetchGalleryOwners = () => apiClient.get("/api/gallery/owners").then(data);
+export const fetchGalleryActivity = () => apiClient.get("/api/gallery/activity").then(data);
+export const fetchGalleryThreads = () => apiClient.get("/api/gallery/threads").then(data);
+export const fetchPhotoComments = (id) => apiClient.get(url(id, "/comments")).then(data);
+export const addPhotoComment = (id, text, parentId) =>
+  apiClient.post(url(id, "/comments"), { text, parentId }).then(data);
+export const deletePhotoComment = (commentId) =>
+  apiClient.delete(`/api/gallery/comments/${encodeURIComponent(commentId)}`).then(data);
+export const markCommentsRead = (id, lastId) =>
+  apiClient.post(url(id, "/comments/read"), { lastId }).then(data);
+export const reactToPhoto = (id, value) => apiClient.put(url(id, "/reaction"), { value }).then(data);

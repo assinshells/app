@@ -5,6 +5,7 @@ import { DialogsList } from "@widgets/private-chat";
 import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
 import { useGalleryReviewStore } from "@shared/lib/galleryReviewStore.js";
+import { useGalleryActivityStore } from "@shared/lib/galleryActivityStore.js";
 import { GALLERY_SECTIONS, SETTINGS_SECTIONS } from "../model/sections.js";
 import { SectionList } from "./SectionList.jsx";
 
@@ -34,6 +35,7 @@ export function ChatSidebar({
 }) {
   const canReview = useCurrentUserStore((state) => state.canReviewPhotos);
   const pending = useGalleryReviewStore((state) => state.pendingCount);
+  const unreadComments = useGalleryActivityStore((state) => state.unread);
   const tab = useSidebarStore((state) => state.tab);
   const open = useSidebarStore((state) => state.mobileOpen);
   const close = useSidebarStore((state) => state.closeMobile);
@@ -87,7 +89,7 @@ export function ChatSidebar({
           <SectionList
             items={GALLERY_SECTIONS}
             storeKey="gallerySection"
-            badges={{ common: canReview ? pending : 0 }}
+            badges={{ common: canReview ? pending : 0, comments: unreadComments }}
           />
         )}
         {tab === SIDEBAR_TABS.SETTINGS && (

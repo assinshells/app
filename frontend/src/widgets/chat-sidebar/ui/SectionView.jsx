@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 
 import {
   AppearanceView,
+  CommentsView,
   CommonGalleryPanel,
   DarkModeView,
   GalleryView,
@@ -41,6 +42,7 @@ export function SectionView({ tab, section, onColorChange, onTextStyleChange }) 
             <CommonGalleryPanel />
           </AppScrollbar>
         )}
+        {section === "comments" && <CommentsView />}
         {section === "mine" && <GalleryView onBack={back} />}
         {section === "profile" && <ProfileEditView onBack={back} />}
         {section === "dark-mode" && <DarkModeView onBack={back} />}

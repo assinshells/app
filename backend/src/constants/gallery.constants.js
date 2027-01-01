@@ -26,6 +26,8 @@ export const GALLERY_ERRORS = Object.freeze({
   INVALID_BODY: "Некоректні дані фото",
   TOO_LARGE: "Фото завелике (максимум 1 МБ після стиснення)",
   REVIEW_FORBIDDEN: "У вас немає права перевіряти фото",
+  COMMENT_LENGTH: "Коментар має містити від 1 до 500 символів",
+  BLOCKED: "Ви не можете коментувати: один із вас заблокував іншого",
 });
 
 // Статуси фото: нове завжди 'pending' (бачать лише власник і ті, хто
@@ -48,3 +50,5 @@ export const GALLERY_SEARCH_MAX_LENGTH = 32;
 export const canReviewPhotos = (user) =>
   Boolean(user) &&
   (user.role === ROLE_VALUES.ADMIN || user.role === ROLE_VALUES.SUPERADMIN);
+
+export const GALLERY_COMMENT_MAX_LENGTH = 500;

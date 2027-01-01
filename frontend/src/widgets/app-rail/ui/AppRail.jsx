@@ -6,6 +6,7 @@ import brandImage from "@shared/assets/logo/dump-icon.png";
 import { APP_NAME } from "@shared/constants/auth.constants.js";
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
 import { useGalleryReviewStore } from "@shared/lib/galleryReviewStore.js";
+import { useGalleryActivityStore } from "@shared/lib/galleryActivityStore.js";
 import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
 
 /**
@@ -26,6 +27,15 @@ export function AppRail({ logoutModalId, online }) {
     ),
   );
 
+  const unreadComments = useGalleryActivityStore((state) => state.unread);
+  const refreshUnread = useGalleryActivityStore((state) => state.refreshUnread);
+
+  useEffect(() => {
+    refreshUnread();
+    const timer = setInterval(refreshUnread, 30_000);
+    return () => clearInterval(timer);
+  }, [tab, refreshUnread]);
+
   useEffect(() => {
     if (canReview) refreshPending();
   }, [canReview, tab, refreshPending]);
@@ -39,7 +49,7 @@ export function AppRail({ logoutModalId, online }) {
   const items = [
     { id: SIDEBAR_TABS.ROOMS, label: online ? "Загальний чат" : "Загальний чат (підключення…)", Icon: MessagesSquare },
     { id: SIDEBAR_TABS.PRIVATE, label: "Приватні повідомлення", Icon: MessageCircle, count: unread },
-    { id: SIDEBAR_TABS.GALLERY, label: "Фотогалерея", Icon: Images, count: canReview ? pending : 0 },
+    { id: SIDEBAR_TABS.GALLERY, label: "Фотогалерея", Icon: Images, count: (canReview ? pending : 0) + unreadComments },
     { id: SIDEBAR_TABS.SETTINGS, label: "Налаштування", Icon: Settings },
   ];
 

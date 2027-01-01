@@ -14,9 +14,10 @@ import {
   prepareImage,
   revokePreview,
 } from "@shared/lib/image.js";
-import { ImageLightbox } from "@shared/ui/image-viewer";
 
 import { GalleryThumb } from "./GalleryThumb.jsx";
+import { PhotoStats } from "./PhotoStats.jsx";
+import { PhotoViewer } from "./PhotoViewer.jsx";
 import { SubPanelView } from "./SubPanelView.jsx";
 
 // Дзеркалить backend GALLERY_LIMITS.MAX_PHOTOS; реальне значення приходить
@@ -42,7 +43,7 @@ export function GalleryView({ onBack }) {
   const [notice, setNotice] = useState(null);
 
   const [openingId, setOpeningId] = useState(null);
-  const [viewerSrc, setViewerSrc] = useState(null);
+  const [viewer, setViewer] = useState(null); // { photo, src }
 
   const applyGallery = (data) => {
     setPhotos(data.photos);
@@ -103,12 +104,13 @@ export function GalleryView({ onBack }) {
     if (errors.length) setNotice(errors[0]);
   };
 
-  const handleOpen = async (id) => {
+  const handleOpen = async (photo) => {
+    const { id } = photo;
     if (openingId) return;
     setNotice(null);
     setOpeningId(id);
     try {
-      setViewerSrc(await fetchGalleryPhotoUrl(id));
+      setViewer({ photo, src: await fetchGalleryPhotoUrl(id) });
     } catch {
       setNotice("Не вдалося завантажити фото. Спробуйте ще раз");
     } finally {
@@ -202,7 +204,7 @@ export function GalleryView({ onBack }) {
                   className="gallery-tile-open"
                   aria-label="Відкрити фото"
                   disabled={openingId === photo.id}
-                  onClick={() => handleOpen(photo.id)}
+                  onClick={() => handleOpen(photo)}
                 >
                   <GalleryThumb id={photo.id} />
                   {photo.status === "pending" && (
@@ -210,6 +212,7 @@ export function GalleryView({ onBack }) {
                       На перевірці
                     </span>
                   )}
+                  {photo.status === "approved" && <PhotoStats photo={photo} />}
                   {openingId === photo.id && (
                     <span className="gallery-tile-loading">
                       <span className="spinner-border spinner-border-sm" aria-hidden="true" />
@@ -232,11 +235,13 @@ export function GalleryView({ onBack }) {
         )}
       </SubPanelView>
 
-      {viewerSrc && (
-        <ImageLightbox
-          src={viewerSrc}
-          alt="Фото з галереї"
-          onClose={() => setViewerSrc(null)}
+      {viewer && (
+        <PhotoViewer
+          {...viewer}
+          onClose={() => setViewer(null)}
+          onChange={(id, next) =>
+            setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...next } : p)))
+          }
         />
       )}
     </>

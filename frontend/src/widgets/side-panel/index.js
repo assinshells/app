@@ -9,3 +9,4 @@ export { GalleryView } from "./ui/GalleryView.jsx";
 export { HelpView } from "./ui/HelpView.jsx";
 export { ProfileEditView } from "./ui/ProfileEditView.jsx";
 export { SecurityView } from "./ui/SecurityView.jsx";
+export { CommentsView } from "./ui/CommentsView.jsx";

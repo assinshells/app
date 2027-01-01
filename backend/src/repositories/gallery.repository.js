@@ -1,5 +1,6 @@
 import { pool } from "../config/database.js";
 import { PHOTO_STATUS } from "../constants/gallery.constants.js";
+import { socialColumns } from "./gallerySocial.repository.js";
 
 // Ключ advisory-lock: (namespace, ownerId) — серіалізує паралельні
 // завантаження ОДНОГО користувача, щоб перевірка ліміту не обходилась
@@ -14,10 +15,10 @@ export const GalleryRepository = {
   /** Метадані фото користувача (без самих байтів), нові — першими. */
   async listByOwner(ownerId) {
     const { rows } = await pool.query(
-      `SELECT id, size, status, created_at
-       FROM user_gallery_photos
-       WHERE owner_id = $1
-       ORDER BY created_at DESC, id DESC`,
+      `SELECT p.id, p.size, p.status, p.created_at, ${socialColumns("$1")}
+       FROM user_gallery_photos p
+       WHERE p.owner_id = $1
+       ORDER BY p.created_at DESC, p.id DESC`,
       [ownerId],
     );
     return rows;
@@ -29,11 +30,11 @@ export const GalleryRepository = {
    * за потреби — лише фото авторів, чий нік підходить під loginPattern.
    * Бере limit + 1 рядок, щоб сервіс знав, чи є ще сторінка.
    */
-  async listFeed({ status, before, limit, loginPattern }) {
+  async listFeed({ status, before, limit, loginPattern, viewerId }) {
     // loginPattern — готовий LIKE-шаблон (спецсимволи вже екрановано в
     // сервісі) або null; пошук без урахування регістру, за частиною ніка.
     const { rows } = await pool.query(
-      `SELECT ${FEED_COLUMNS}
+      `SELECT ${FEED_COLUMNS}, ${socialColumns("$5")}
        FROM user_gallery_photos p
        JOIN users u ON u.id = p.owner_id
        WHERE p.status = $1
@@ -41,7 +42,7 @@ export const GalleryRepository = {
          AND ($4::text IS NULL OR u.login ILIKE $4::text ESCAPE '\\')
        ORDER BY p.id DESC
        LIMIT $3`,
-      [status, before ?? null, limit + 1, loginPattern ?? null],
+      [status, before ?? null, limit + 1, loginPattern ?? null, viewerId],
     );
     return rows;
   },

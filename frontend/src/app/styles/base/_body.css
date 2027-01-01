@@ -33,12 +33,13 @@ a:not(.btn):focus-visible {
 .btn-primary {
   --ui-btn-bg: var(--ui-primary);
   --ui-btn-border-color: var(--ui-primary);
-  --ui-btn-hover-bg: #2783b8;
-  --ui-btn-hover-border-color: #2783b8;
+  /* Ховер/натискання — затемнення поточного основного кольору. */
+  --ui-btn-hover-bg: color-mix(in srgb, var(--ui-primary) 85%, #000);
+  --ui-btn-hover-border-color: color-mix(in srgb, var(--ui-primary) 85%, #000);
   --ui-btn-disabled-bg: var(--ui-primary);
 
-  --ui-btn-active-bg: #247ba9;
-  --ui-btn-active-border-color: #247ba9;
+  --ui-btn-active-bg: color-mix(in srgb, var(--ui-primary) 75%, #000);
+  --ui-btn-active-border-color: color-mix(in srgb, var(--ui-primary) 75%, #000);
 }
 .btn-secondary {
   --ui-btn-color: var(--ui-dark);

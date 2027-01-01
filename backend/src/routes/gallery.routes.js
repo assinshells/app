@@ -1,5 +1,5 @@
 import { Router, json } from "express";
-import { GalleryController } from "../controllers/gallery.controller.js";
+import { GalleryController, GallerySocialController as social } from "../controllers/gallery.controller.js";
 import { authGuard } from "../guards/auth.guard.js";
 import { csrfProtection } from "../middlewares/csrf.middleware.js";
 import { RateLimitProvider } from "../providers/rateLimit.provider.js";
@@ -12,9 +12,10 @@ const router = Router();
 // роутер підключається в app.js ДО глобального express.json(), інакше
 // фото відхилялось би ще там. Помилки парсера (завеликий/битий JSON)
 // перетворюємо на наш виняток — інакше globalExceptionHandler віддав би 500.
-const jsonParser = json({ limit: GALLERY_LIMITS.MAX_BODY });
-const parseBody = (req, res, next) =>
-  jsonParser(req, res, (err) => {
+const createParser = (limit) => {
+  const jsonParser = json({ limit });
+  return (req, res, next) =>
+    jsonParser(req, res, (err) => {
     if (!err) return next();
     const tooLarge = err.type === "entity.too.large";
     next(
@@ -24,11 +25,22 @@ const parseBody = (req, res, next) =>
       ),
     );
   });
+};
+const parseBody = createParser(GALLERY_LIMITS.MAX_BODY);
+const parseSmall = createParser("10kb");
 
 router.get("/", authGuard, GalleryController.list);
 // Статичні шляхи — ДО "/:id", інакше "public"/"review" сприйнялись би як id.
 router.get("/public", authGuard, GalleryController.listPublic);
 router.get("/review", authGuard, GalleryController.listReview);
+router.get("/owners", authGuard, social.owners);
+router.get("/activity", authGuard, social.activity);
+router.get("/threads", authGuard, social.threads);
+router.delete("/comments/:commentId", authGuard, csrfProtection, social.removeComment);
+router.get("/:id/comments", authGuard, social.listComments);
+router.post("/:id/comments", authGuard, csrfProtection, parseSmall, social.addComment);
+router.post("/:id/comments/read", authGuard, csrfProtection, parseSmall, social.markRead);
+router.put("/:id/reaction", authGuard, csrfProtection, parseSmall, social.react);
 router.post(
   "/",
   authGuard,
