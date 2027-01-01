@@ -393,7 +393,6 @@
   background: rgba(var(--ui-primary-rgb), 0.12);
   color: var(--ui-primary);
 }
-.user-action-dm { margin-left: auto; }
 
 /* ---------- лічильники на плитці та в списку ---------- */
 .photo-stats {
@@ -409,19 +408,36 @@
   background: var(--ui-danger);
   color: #fff;
 }
-.gallery-tile .photo-stats {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 0.25rem 0.35rem 0.9rem;
-  justify-content: center;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), transparent);
-  color: #fff;
-  pointer-events: none;
+/* плитка: квадратне фото + футер */
+.gallery-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: start; }
+.gallery-tile { aspect-ratio: auto; display: flex; flex-direction: column; }
+.gallery-tile-media { position: relative; aspect-ratio: 1; overflow: hidden; }
+.photo-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.35rem;
+  padding: 0.15rem 0.35rem;
+  font-size: 0.75rem;
 }
-/* кнопки "Схвалити"/"Видалити" — нижче лічильників */
-.gallery-tile:has(.photo-stats) :is(.gallery-tile-delete, .gallery-tile-approve) { top: 24px; z-index: 1; }
+.photo-footer:empty { display: none; }
+.photo-footer-nick { flex: 1 1 3.5rem; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.photo-footer-actions { display: flex; margin-left: auto; }
+.photo-footer button {
+  min-width: 34px;
+  min-height: 30px;
+  padding: 0 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 0;
+  border-radius: var(--ui-border-radius);
+  background: transparent;
+  color: var(--ui-secondary-color);
+}
+.photo-footer button:hover,
+.photo-footer button.is-active { background: rgba(var(--ui-primary-rgb), 0.12); color: var(--ui-primary); }
 
 /* ---------- список "Коментарі" ---------- */
 .thread-list { margin: 0; padding: 0; list-style: none; }
@@ -467,17 +483,19 @@
   width: min(1100px, 100%);
   height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "stage head" "stage side";
   overflow: hidden;
   border-radius: var(--ui-border-radius);
   background: var(--ui-body-bg);
   color: var(--ui-body-color);
 }
-.photo-viewer-stage { min-height: 0; display: flex; align-items: center; justify-content: center; background: #000; }
-.photo-viewer-stage img { width: 100%; height: 100%; object-fit: contain; }
-.photo-viewer-side { min-height: 0; display: flex; flex-direction: column; }
-.photo-viewer-side > header,
+.photo-viewer-stage { grid-area: stage; position: relative; min-height: 0; background: #000; }
+/* absolute: розмір картинки не може розсунути сітку й налізти на коментарі */
+.photo-viewer-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.photo-viewer-side { grid-area: side; min-height: 0; display: flex; flex-direction: column; }
+.photo-viewer-head,
 .photo-viewer-reactions,
 .photo-viewer-actions {
   display: flex;
@@ -486,7 +504,9 @@
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--ui-border-color);
 }
-.photo-viewer-close { margin-left: auto; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: none; color: inherit; }
+.photo-viewer-head { grid-area: head; background: var(--ui-body-bg); }
+.photo-viewer-close { flex: 0 0 36px; height: 36px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: inherit; }
+.photo-viewer-head .photo-viewer-close { margin-left: auto; }
 .photo-reaction {
   min-height: 36px;
   padding: 0 0.8rem;
@@ -500,15 +520,16 @@
 }
 .photo-reaction:hover { border-color: var(--ui-primary); }
 .photo-reaction.is-active { border-color: var(--ui-primary); background: rgba(var(--ui-primary-rgb), 0.14); color: var(--ui-primary); }
-.photo-comments { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0.25rem 0.75rem; list-style: none; }
-.photo-comment { padding: 0.45rem 0; font-size: 0.88rem; }
-.photo-comment.is-reply { margin-left: 0.5rem; padding-left: 0.75rem; border-left: 2px solid rgba(var(--ui-primary-rgb), 0.4); }
+.photo-comments { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0 0.75rem; list-style: none; }
+.photo-thread { padding: 0.5rem 0; border-bottom: 1px solid var(--ui-border-color); }
+.photo-thread:last-child { border-bottom: 0; }
+.photo-comment { padding: 0.15rem 0; font-size: 0.88rem; }
 .photo-comment-head { display: flex; justify-content: space-between; gap: 0.5rem; }
-.photo-comment time { font-size: 0.72rem; color: var(--ui-secondary-color); }
+.photo-comment time { font-size: 0.72rem; color: var(--ui-secondary-color); white-space: nowrap; }
 .photo-comment p { margin: 0; overflow-wrap: anywhere; }
-.photo-comment-actions { display: flex; gap: 0.5rem; }
+.photo-comment-actions { display: flex; gap: 0.75rem; }
 .photo-comment-actions button,
-.photo-reply-hint button {
+.photo-thread-toggle {
   min-height: 28px;
   padding: 0;
   display: inline-flex;
@@ -519,13 +540,22 @@
   color: var(--ui-secondary-color);
   font-size: 0.75rem;
 }
+.photo-thread-toggle { color: var(--ui-primary); font-weight: 600; }
 .photo-comment-actions button:hover { color: var(--ui-primary); }
-.photo-reply-hint { display: flex; justify-content: space-between; padding: 0.2rem 0.75rem; font-size: 0.78rem; background: rgba(var(--ui-primary-rgb), 0.08); }
-.photo-comment-form { display: flex; gap: 0.5rem; padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--ui-border-color); }
+.photo-replies { margin-left: 0.25rem; padding-left: 0.75rem; border-left: 2px solid rgba(var(--ui-primary-rgb), 0.4); }
+.photo-comment-form { display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0; }
 .photo-comment-form .form-control { flex: 1; min-width: 0; font-size: 1rem; /* без авто-зуму в iOS */ }
+.photo-viewer-composer { padding: 0.25rem 0.75rem calc(0.25rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--ui-border-color); background: var(--ui-body-bg); }
 
+/* телефон: одна прокрутка (фото → коментарі), шапка й поле вводу прилипають */
 @media (max-width: 767.98px) {
   .photo-viewer { padding: 0; height: 100dvh; }
-  .photo-viewer-box { grid-template-columns: minmax(0, 1fr); grid-template-rows: 38dvh minmax(0, 1fr); border-radius: 0; }
+  .photo-viewer-box { display: flex; flex-direction: column; overflow-y: auto; border-radius: 0; }
+  .photo-viewer-head { position: sticky; top: 0; z-index: 1; }
+  .photo-viewer-stage { flex: 0 0 45dvh; }
+  .photo-viewer-side { flex: 1 0 auto; }
+  .photo-comments { flex: 1 0 auto; overflow: visible; }
+  .photo-viewer-composer { position: sticky; bottom: 0; }
+  .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .user-action { width: 34px; height: 34px; }
 }

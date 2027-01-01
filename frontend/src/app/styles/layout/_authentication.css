@@ -28,7 +28,8 @@
 .chat-main,
 .private-view,
 .app-panel,
-.modal {
+.modal,
+.photo-viewer {
   --auth-page-bg: #efebfb;
   /* непрозорий: потрібен для autofill і селектів */
   --auth-card-bg: #ffffff;
@@ -82,7 +83,8 @@
 [data-theme="dark"] .chat-main,
 [data-theme="dark"] .private-view,
 [data-theme="dark"] .app-panel,
-[data-theme="dark"] .modal {
+[data-theme="dark"] .modal,
+[data-theme="dark"] .photo-viewer {
   --auth-page-bg: #1c1a2d;
   --auth-card-bg: #171524;
   --auth-field-bg: #201e2f;

@@ -16,7 +16,7 @@ import {
 } from "@shared/lib/image.js";
 
 import { GalleryThumb } from "./GalleryThumb.jsx";
-import { PhotoStats } from "./PhotoStats.jsx";
+import { PhotoFooter } from "./PhotoFooter.jsx";
 import { PhotoViewer } from "./PhotoViewer.jsx";
 import { SubPanelView } from "./SubPanelView.jsx";
 
@@ -199,6 +199,7 @@ export function GalleryView({ onBack }) {
           <ul className="gallery-grid">
             {photos.map((photo) => (
               <li key={photo.id} className="gallery-tile">
+                <div className="gallery-tile-media">
                 <button
                   type="button"
                   className="gallery-tile-open"
@@ -212,7 +213,6 @@ export function GalleryView({ onBack }) {
                       На перевірці
                     </span>
                   )}
-                  {photo.status === "approved" && <PhotoStats photo={photo} />}
                   {openingId === photo.id && (
                     <span className="gallery-tile-loading">
                       <span className="spinner-border spinner-border-sm" aria-hidden="true" />
@@ -229,6 +229,13 @@ export function GalleryView({ onBack }) {
                 >
                   <Trash2 size={14} />
                 </button>
+                </div>
+                <PhotoFooter
+                  photo={photo}
+                  onOpen={() => handleOpen(photo)}
+                  onChange={(id, next) =>
+                    setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...next } : p)))}
+                />
               </li>
             ))}
           </ul>

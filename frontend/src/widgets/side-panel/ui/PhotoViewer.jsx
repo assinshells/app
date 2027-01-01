@@ -24,6 +24,41 @@ const social = ({ likes, dislikes, myReaction, commentCount, unread }) => ({
   likes, dislikes, myReaction, commentCount, unread,
 });
 
+function Composer({ placeholder, onSend, onCancel }) {
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!text.trim() || sending) return;
+    setSending(true);
+    if (await onSend(text)) setText("");
+    setSending(false);
+  };
+
+  return (
+    <form className="photo-comment-form" onSubmit={submit}>
+      <input
+        className="form-control"
+        placeholder={placeholder}
+        aria-label={placeholder}
+        maxLength={MAX_LENGTH}
+        autoFocus={Boolean(onCancel)}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <button type="submit" className="btn btn-primary" aria-label="Надіслати" disabled={sending || !text.trim()}>
+        <Send size={18} />
+      </button>
+      {onCancel && (
+        <button type="button" className="photo-viewer-close" aria-label="Скасувати відповідь" title="Скасувати" onClick={onCancel}>
+          <X size={18} />
+        </button>
+      )}
+    </form>
+  );
+}
+
 /**
  * PhotoViewer — фото з реакціями та коментарями. Десктоп: фото ліворуч,
  * коментарі праворуч; телефон: фото зверху, коментарі під ним.
@@ -36,11 +71,9 @@ export function PhotoViewer({ photo, src, onClose, onChange, actions = null }) {
 
   const [stats, setStats] = useState(() => social(photo));
   const [comments, setComments] = useState(null);
-  const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState(null);
+  const [openThreads, setOpenThreads] = useState(() => new Set());
   const [error, setError] = useState(null);
-  const [sending, setSending] = useState(false);
-  const inputRef = useRef(null);
   const onChangeRef = useRef(onChange);
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -54,6 +87,10 @@ export function PhotoViewer({ photo, src, onClose, onChange, actions = null }) {
   // Показані коментарі одразу вважаються прочитаними.
   const apply = useCallback(async (data) => {
     setComments(data.comments);
+    // Є нові коментарі — розгортаємо гілки, щоб відповіді було видно.
+    if (data.unread > 0) {
+      setOpenThreads(new Set(data.comments.map((c) => c.parentId).filter(Boolean)));
+    }
     update({ ...social(data), unread: 0 });
     const lastId = data.comments.at(-1)?.id;
     if (data.unread > 0 && lastId) {
@@ -78,34 +115,48 @@ export function PhotoViewer({ photo, src, onClose, onChange, actions = null }) {
   }, [approved, photo.id, apply]);
 
   useEffect(() => {
-    const onKeyDown = (e) => e.key === "Escape" && onClose();
+    // Esc спершу закриває поле відповіді, потім вікно.
+    const onKeyDown = (e) => {
+      if (e.key !== "Escape") return;
+      if (replyTo) setReplyTo(null);
+      else onClose();
+    };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, replyTo]);
 
   const run = async (action) => {
     setError(null);
     try {
       await action();
+      return true;
     } catch (err) {
       setError(err.message || "Не вдалося виконати дію");
+      return false;
     }
   };
 
   const react = (value) =>
     run(async () => update(social(await reactToPhoto(photo.id, stats.myReaction === value ? 0 : value))));
 
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!text.trim() || sending) return;
-    setSending(true);
-    await run(async () => {
-      await apply(await addPhotoComment(photo.id, text, replyTo?.id));
-      setText("");
-      setReplyTo(null);
+  const toggleThread = (id, open) =>
+    setOpenThreads((prev) => {
+      const next = new Set(prev);
+      if (open ?? !next.has(id)) next.add(id);
+      else next.delete(id);
+      return next;
     });
-    setSending(false);
-  };
+
+  const send = (text, target) =>
+    run(async () => {
+      // Відповідь на відповідь лишається в тій самій гілці, тому називаємо адресата.
+      const body = target?.parentId ? `@${target.author.login}, ${text}`.slice(0, MAX_LENGTH) : text;
+      await apply(await addPhotoComment(photo.id, body, target?.id));
+      if (target) {
+        toggleThread(target.parentId ?? target.id, true);
+        setReplyTo(null);
+      }
+    });
 
   const remove = (id) => {
     if (!window.confirm("Видалити коментар?")) return;
@@ -115,31 +166,54 @@ export function PhotoViewer({ photo, src, onClose, onChange, actions = null }) {
     });
   };
 
-  const startReply = (comment) => {
-    setReplyTo(comment);
-    inputRef.current?.focus();
-  };
-
   const visible = (comments ?? []).filter((c) => !blocked.has(c.author.login));
-  const repliesOf = (id) => visible.filter((c) => c.parentId === id);
 
-  const renderComment = (comment, isReply) => (
-    <li key={comment.id} className={`photo-comment${isReply ? " is-reply" : ""}`}>
+  const renderComment = (comment) => (
+    <div className="photo-comment">
       <div className="photo-comment-head">
         <strong style={{ color: getEffectiveColorHex(comment.author.color, isDark) }}>{comment.author.login}</strong>
         <time>{formatTime(comment.createdAt)}</time>
       </div>
       <p>{comment.body}</p>
       <div className="photo-comment-actions">
-        <button type="button" onClick={() => startReply(comment)}><Reply size={13} /> Відповісти</button>
+        <button type="button" onClick={() => setReplyTo(comment)}><Reply size={13} /> Відповісти</button>
         {comment.canDelete && (
           <button type="button" aria-label="Видалити коментар" title="Видалити" onClick={() => remove(comment.id)}>
             <Trash2 size={13} />
           </button>
         )}
       </div>
-    </li>
+    </div>
   );
+
+  const renderThread = (root) => {
+    const replies = visible.filter((c) => c.parentId === root.id);
+    const open = openThreads.has(root.id);
+    const replying = replyTo && (replyTo.parentId ?? replyTo.id) === root.id;
+    return (
+      <li key={root.id} className="photo-thread">
+        {renderComment(root)}
+        {replies.length > 0 && (
+          <button type="button" className="photo-thread-toggle" aria-expanded={open} onClick={() => toggleThread(root.id)}>
+            {open ? "Сховати відповіді" : `Показати відповіді (${replies.length})`}
+          </button>
+        )}
+        {(open && replies.length > 0) || replying ? (
+          <div className="photo-replies">
+            {open && replies.map((reply) => <div key={reply.id}>{renderComment(reply)}</div>)}
+            {replying && (
+              <Composer
+                key={replyTo.id}
+                placeholder={`Відповідь для ${replyTo.author.login}`}
+                onSend={(text) => send(text, replyTo)}
+                onCancel={() => setReplyTo(null)}
+              />
+            )}
+          </div>
+        ) : null}
+      </li>
+    );
+  };
 
   const reactionButton = (value, Icon, count, label) => (
     <button
@@ -157,16 +231,16 @@ export function PhotoViewer({ photo, src, onClose, onChange, actions = null }) {
   return createPortal(
     <div className="photo-viewer" role="dialog" aria-modal="true" aria-label="Фото" onClick={onClose}>
       <div className="photo-viewer-box" onClick={(e) => e.stopPropagation()}>
+        <header className="photo-viewer-head">
+          <strong>{photo.owner?.login ?? "Моє фото"}</strong>
+          <button type="button" className="photo-viewer-close" aria-label="Закрити" title="Закрити" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </header>
         <div className="photo-viewer-stage">
           <img src={src} alt={photo.owner ? `Фото користувача ${photo.owner.login}` : "Фото з галереї"} />
         </div>
         <div className="photo-viewer-side">
-          <header>
-            <strong>{photo.owner?.login ?? "Моє фото"}</strong>
-            <button type="button" className="photo-viewer-close" aria-label="Закрити" title="Закрити" onClick={onClose}>
-              <X size={20} />
-            </button>
-          </header>
           {actions && <div className="photo-viewer-actions">{actions}</div>}
 
           {!approved ? (
@@ -179,34 +253,14 @@ export function PhotoViewer({ photo, src, onClose, onChange, actions = null }) {
               </div>
               <ul className="photo-comments">
                 {comments && visible.length === 0 && <li className="gallery-state">Напишіть перший коментар</li>}
-                {visible.filter((c) => !c.parentId).flatMap((c) => [
-                  renderComment(c, false),
-                  ...repliesOf(c.id).map((r) => renderComment(r, true)),
-                ])}
+                {visible.filter((c) => !c.parentId).map(renderThread)}
               </ul>
               {error && <div className="alert alert-danger mx-3 py-2" role="alert">{error}</div>}
-              {replyTo && (
-                <div className="photo-reply-hint">
-                  Відповідь для {replyTo.author.login}
-                  <button type="button" aria-label="Скасувати відповідь" onClick={() => setReplyTo(null)}>
-                    <X size={14} />
-                  </button>
+              {!replyTo && (
+                <div className="photo-viewer-composer">
+                  <Composer placeholder="Коментар…" onSend={(text) => send(text)} />
                 </div>
               )}
-              <form className="photo-comment-form" onSubmit={submit}>
-                <input
-                  ref={inputRef}
-                  className="form-control"
-                  placeholder="Коментар…"
-                  aria-label="Ваш коментар"
-                  maxLength={MAX_LENGTH}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                />
-                <button type="submit" className="btn btn-primary" aria-label="Надіслати" disabled={sending || !text.trim()}>
-                  <Send size={18} />
-                </button>
-              </form>
             </>
           )}
         </div>

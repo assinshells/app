@@ -13,7 +13,7 @@ import { useGalleryReviewStore } from "@shared/lib/galleryReviewStore.js";
 import { useGalleryActivityStore } from "@shared/lib/galleryActivityStore.js";
 
 import { GalleryThumb } from "./GalleryThumb.jsx";
-import { PhotoStats } from "./PhotoStats.jsx";
+import { PhotoFooter } from "./PhotoFooter.jsx";
 import { PhotoViewer } from "./PhotoViewer.jsx";
 
 const MODE_APPROVED = "approved";
@@ -189,6 +189,7 @@ function GalleryFeed({ mode, canReview, query, owner }) {
           <ul className="gallery-grid gallery-grid-feed">
             {photos.map((photo) => (
               <li key={photo.id} className="gallery-tile">
+                <div className="gallery-tile-media">
                 <button
                   type="button"
                   className="gallery-tile-open"
@@ -197,10 +198,6 @@ function GalleryFeed({ mode, canReview, query, owner }) {
                   onClick={() => handleOpen(photo)}
                 >
                   <GalleryThumb id={photo.id} />
-                  <span className="gallery-tile-author" title={photo.owner.login}>
-                    {photo.owner.login}
-                  </span>
-                  {mode === MODE_APPROVED && <PhotoStats photo={photo} />}
                   {openingId === photo.id && (
                     <span className="gallery-tile-loading">
                       <span className="spinner-border spinner-border-sm" aria-hidden="true" />
@@ -233,6 +230,13 @@ function GalleryFeed({ mode, canReview, query, owner }) {
                     <Trash2 size={14} />
                   </button>
                 )}
+                </div>
+                <PhotoFooter
+                  photo={photo} nick={photo.owner.login}
+                  onOpen={() => handleOpen(photo)}
+                  onChange={(id, next) =>
+                    setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...next } : p)))}
+                />
               </li>
             ))}
           </ul>
