@@ -99,6 +99,8 @@ export const PrivateMessageRepository = {
            WHERE pm2.recipient_id = $1
              AND pm2.sender_id = conversation.other_user_id
              AND pm2.read_at IS NULL
+             AND pm2.id > COALESCE((SELECT cleared_id FROM private_chat_state
+                   WHERE user_id = $1 AND peer_id = pm2.sender_id), 0)
          ) AS unread_count
        FROM (
          SELECT
@@ -142,8 +144,8 @@ export const PrivateMessageRepository = {
   },
 
   /**
-   * clearForUser — "видалити чат у себе". Коли обидва вже видалили ті самі
-   * повідомлення, вони (разом із картинками) стираються з БД.
+   * clearForUser — "видалити чат у себе". Повідомлення й картинки лишаються
+   * в БД: змінюється лише межа, з якої їх бачить цей користувач.
    */
   async clearForUser(userId, peerId) {
     await pool.query(
@@ -156,43 +158,39 @@ export const PrivateMessageRepository = {
            empty_since = NULL`,
       [userId, peerId],
     );
-    await this.purge(
-      userId,
-      peerId,
-      `(SELECT CASE WHEN COUNT(*) = 2 THEN MIN(cleared_id) ELSE 0 END FROM private_chat_state
-        WHERE (user_id = $1 AND peer_id = $2) OR (user_id = $2 AND peer_id = $1))`,
-    );
   },
 
-  /** wipeForBoth — стирає всю історію пари; співрозмовнику лишає порожній чат. */
-  async wipeForBoth(userId, peerId) {
-    const removed = await this.purge(userId, peerId, "9223372036854775807");
-    await pool.query("DELETE FROM private_chat_state WHERE user_id = $1 AND peer_id = $2", [userId, peerId]);
-    if (removed > 0) {
-      await pool.query(
-        `INSERT INTO private_chat_state (user_id, peer_id, empty_since) VALUES ($1, $2, NOW())
-         ON CONFLICT (user_id, peer_id) DO UPDATE SET empty_since = NOW()`,
-        [peerId, userId],
-      );
-    }
-  },
-
-  /** upTo — фіксований SQL-вираз із цього файлу (не ввід користувача). */
-  async purge(userId, peerId, upTo) {
-    const { rows } = await pool.query(
-      `WITH gone AS (
-         DELETE FROM private_messages
-         WHERE LEAST(sender_id, recipient_id) = LEAST($1::int, $2::int)
-           AND GREATEST(sender_id, recipient_id) = GREATEST($1::int, $2::int)
-           AND id <= ${upTo}
-         RETURNING image_id
-       ), images AS (
-         DELETE FROM chat_images WHERE id IN (SELECT image_id FROM gone WHERE image_id IS NOT NULL)
-       )
-       SELECT COUNT(*)::int AS n FROM gone`,
+  /**
+   * hideForBoth — ховає історію пари в обох (на сервері вона зберігається);
+   * співрозмовнику лишає порожній чат, якщо йому було що бачити.
+   */
+  async hideForBoth(userId, peerId) {
+    await this.clearForUser(userId, peerId);
+    await pool.query(
+      `INSERT INTO private_chat_state (user_id, peer_id, cleared_id, empty_since)
+       SELECT $2, $1, MAX(id), NOW() FROM private_messages
+       WHERE LEAST(sender_id, recipient_id) = LEAST($1::int, $2::int)
+         AND GREATEST(sender_id, recipient_id) = GREATEST($1::int, $2::int)
+       HAVING COUNT(*) > 0
+       ON CONFLICT (user_id, peer_id) DO UPDATE
+       SET cleared_id = GREATEST(private_chat_state.cleared_id, EXCLUDED.cleared_id),
+           empty_since = CASE
+             WHEN EXCLUDED.cleared_id > private_chat_state.cleared_id
+               OR private_chat_state.empty_since IS NOT NULL THEN NOW() END`,
       [userId, peerId],
     );
-    return rows[0].n;
+  },
+
+  /** Чи прихована від користувача картинка приватного повідомлення. */
+  async isImageHidden(imageId, userId) {
+    const { rows } = await pool.query(
+      `SELECT 1 FROM private_messages pm
+       JOIN private_chat_state st ON st.user_id = $2 AND st.peer_id =
+         CASE WHEN pm.sender_id = $2 THEN pm.recipient_id ELSE pm.sender_id END
+       WHERE pm.image_id = $1 AND pm.id <= st.cleared_id`,
+      [imageId, userId],
+    );
+    return rows.length > 0;
   },
 
   /**

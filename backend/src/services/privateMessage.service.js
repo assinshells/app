@@ -132,7 +132,7 @@ export const PrivateMessageService = {
 
   /**
    * deleteConversation — block=false: лише у себе; block=true: історія
-   * стирається в обох, співрозмовник блокується.
+   * ховається в обох (лишається на сервері), співрозмовник блокується.
    */
   async deleteConversation({ userId, userLogin, otherLogin, block }) {
     const other = await UserRepository.findByLogin(otherLogin);
@@ -144,7 +144,7 @@ export const PrivateMessageService = {
       if (!(await BlockRepository.isBlocked(userId, other.id))) {
         await BlockService.blockUser({ blockerId: userId, blockerLogin: userLogin, targetLogin: other.login });
       }
-      await PrivateMessageRepository.wipeForBoth(userId, other.id);
+      await PrivateMessageRepository.hideForBoth(userId, other.id);
     } else {
       await PrivateMessageRepository.clearForUser(userId, other.id);
     }

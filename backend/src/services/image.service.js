@@ -1,5 +1,6 @@
 import { ImageRepository } from "../repositories/image.repository.js";
 import { ImageNotFoundException, ImageExpiredException } from "../exceptions/chat.exceptions.js";
+import { PrivateMessageRepository } from "../repositories/privateMessage.repository.js";
 import { RoomAccess } from "../modules/rooms/application/roomAccess.js";
 
 export const ImageService = {
@@ -24,6 +25,7 @@ export const ImageService = {
       if (image.owner_id !== uid && image.recipient_id !== uid) {
         throw new ImageNotFoundException();
       }
+      if (await PrivateMessageRepository.isImageHidden(id, uid)) throw new ImageNotFoundException();
     }
 
     // Картинка кімнати доступна тим самим, кому доступна її історія.
