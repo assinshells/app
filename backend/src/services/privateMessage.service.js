@@ -10,6 +10,7 @@ import {
   PrivateMessageBlockedException,
 } from "../exceptions/chat.exceptions.js";
 import { prepareContent } from "../modules/messaging/application/prepareContent.js";
+import { BlockService } from "./block.service.js";
 import { DM_ERRORS, DM_LIMITS } from "../constants/chat.constants.js";
 
 export const PrivateMessageService = {
@@ -127,6 +128,27 @@ export const PrivateMessageService = {
     const other = await UserRepository.findByLogin(otherLogin);
     if (!other) return;
     await PrivateMessageRepository.markConversationAsRead(userId, other.id);
+  },
+
+  /**
+   * deleteConversation — block=false: лише у себе; block=true: історія
+   * стирається в обох, співрозмовник блокується.
+   */
+  async deleteConversation({ userId, userLogin, otherLogin, block }) {
+    const other = await UserRepository.findByLogin(otherLogin);
+    if (!other || other.id === userId) {
+      throw new PrivateMessageValidationException(DM_ERRORS.RECIPIENT_NOT_FOUND);
+    }
+    if (block) {
+      // Спершу блокування — щоб між стиранням і ним не прийшло нове повідомлення.
+      if (!(await BlockRepository.isBlocked(userId, other.id))) {
+        await BlockService.blockUser({ blockerId: userId, blockerLogin: userLogin, targetLogin: other.login });
+      }
+      await PrivateMessageRepository.wipeForBoth(userId, other.id);
+    } else {
+      await PrivateMessageRepository.clearForUser(userId, other.id);
+    }
+    return { otherId: other.id, otherLogin: other.login };
   },
 
   /**

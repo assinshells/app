@@ -312,6 +312,24 @@ export function ChatComposer({
               onAction={(login) => onRemoveNickname?.(login)}
             />}
 
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={IMAGE_ACCEPT}
+              hidden
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              className="composer-tool-btn"
+              title="Прикріпити зображення (JPEG, PNG, WebP)"
+              aria-label="Прикріпити зображення"
+              disabled={disabled || preparing || sending}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <ImageIcon size={18} />
+            </button>
+
             {/* Емодзі */}
 
             <div className="composer-dropdown">
@@ -350,24 +368,6 @@ export function ChatComposer({
               )}
 
             </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={IMAGE_ACCEPT}
-              hidden
-              onChange={handleFileChange}
-            />
-            <button
-              type="button"
-              className="composer-tool-btn"
-              title="Прикріпити зображення (JPEG, PNG, WebP)"
-              aria-label="Прикріпити зображення"
-              disabled={disabled || preparing || sending}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <ImageIcon size={18} />
-            </button>
 
             <input
               type="text"

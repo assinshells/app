@@ -20,8 +20,8 @@ const POLL_MS = 15_000;
 const formatTime = (value) =>
   new Date(value).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-const social = ({ likes, dislikes, myReaction, commentCount, unread }) => ({
-  likes, dislikes, myReaction, commentCount, unread,
+const social = ({ likes, dislikes, myReaction, commentCount, unread, blocked }) => ({
+  likes, dislikes, myReaction, commentCount, unread, blocked,
 });
 
 function Composer({ placeholder, onSend, onCancel }) {
@@ -176,7 +176,9 @@ export function PhotoViewer({ photo, src, onClose, onChange, actions = null }) {
       </div>
       <p>{comment.body}</p>
       <div className="photo-comment-actions">
-        <button type="button" onClick={() => setReplyTo(comment)}><Reply size={13} /> Відповісти</button>
+        {!stats.blocked && (
+          <button type="button" onClick={() => setReplyTo(comment)}><Reply size={13} /> Відповісти</button>
+        )}
         {comment.canDelete && (
           <button type="button" aria-label="Видалити коментар" title="Видалити" onClick={() => remove(comment.id)}>
             <Trash2 size={13} />
@@ -220,6 +222,7 @@ export function PhotoViewer({ photo, src, onClose, onChange, actions = null }) {
       type="button"
       className={`photo-reaction${stats.myReaction === value ? " is-active" : ""}`}
       aria-pressed={stats.myReaction === value}
+      disabled={stats.blocked}
       aria-label={`${label}: ${count}`}
       title={label}
       onClick={() => react(value)}
@@ -252,11 +255,12 @@ export function PhotoViewer({ photo, src, onClose, onChange, actions = null }) {
                 {reactionButton(-1, ThumbsDown, stats.dislikes, "Не подобається")}
               </div>
               <ul className="photo-comments">
-                {comments && visible.length === 0 && <li className="gallery-state">Напишіть перший коментар</li>}
+                {comments && visible.length === 0 && <li className="gallery-state">Коментарів ще немає</li>}
                 {visible.filter((c) => !c.parentId).map(renderThread)}
               </ul>
               {error && <div className="alert alert-danger mx-3 py-2" role="alert">{error}</div>}
-              {!replyTo && (
+              {stats.blocked && <p className="gallery-state">Коментарі й реакції недоступні через блокування.</p>}
+              {!replyTo && !stats.blocked && (
                 <div className="photo-viewer-composer">
                   <Composer placeholder="Коментар…" onSend={(text) => send(text)} />
                 </div>

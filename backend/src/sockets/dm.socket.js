@@ -3,6 +3,8 @@ import { AntiSpam } from "../services/antispam.js";
 import { BaseException } from "../exceptions/base.exception.js";
 import { PrivateMessageService } from "../services/privateMessage.service.js";
 import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
+import { BlockService } from "../services/block.service.js";
+import { FriendService } from "../services/friend.service.js";
 import logger from "../config/logger.js";
 import { ImageQuota } from "../services/imageQuota.service.js";
 import { createSendDirectMessage } from "../modules/messaging/application/sendDirectMessage.js";
@@ -74,6 +76,31 @@ export function registerDmSocket(io, socket) {
       if (typeof ack === "function") {
         ack({ success: false, message: "Не вдалося завантажити діалоги" });
       }
+    }
+  });
+
+  // dm:delete — видалити чат (block: ще й стерти в обох і заблокувати).
+  onCommand(socket, SOCKET_EVENTS.DM_DELETE, async (payload, ack) => {
+    const me = socket.data.userId;
+    const block = payload?.block === true;
+    try {
+      const { otherId, otherLogin } = await PrivateMessageService.deleteConversation({
+        userId: me, userLogin: socket.data.login, otherLogin: String(payload?.login ?? ""), block,
+      });
+      const mine = io.to(dmChannel(me));
+      mine.emit(SOCKET_EVENTS.DM_CLEARED, { login: otherLogin, removed: true });
+      if (block) {
+        mine.emit(SOCKET_EVENTS.BLOCK_UPDATED, { blocked: await BlockService.listBlocked({ blockerId: me }) });
+        mine.emit(SOCKET_EVENTS.FRIEND_UPDATED, { friends: await FriendService.listFriends({ ownerId: me }) });
+        const theirs = io.to(dmChannel(otherId));
+        theirs.emit(SOCKET_EVENTS.DM_CLEARED, { login: socket.data.login, removed: false });
+        theirs.emit(SOCKET_EVENTS.DM_BLOCKED_CHANGED, { by: socket.data.login, blocked: true });
+        theirs.emit(SOCKET_EVENTS.FRIEND_UPDATED, { friends: await FriendService.listFriends({ ownerId: otherId }) });
+      }
+      ack?.({ success: true });
+    } catch (err) {
+      if (!(err instanceof BaseException)) throw err;
+      ack?.({ success: false, message: err.message });
     }
   });
 

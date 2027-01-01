@@ -58,7 +58,13 @@ export const GallerySocialService = {
 
   async react({ id, userId, value }) {
     if (![-1, 0, 1].includes(value)) throw new GalleryValidationException();
-    await requirePhoto(id);
+    const photo = await requirePhoto(id);
+    if (
+      photo.owner_id !== Number(userId) &&
+      (await BlockRepository.isBlockedEitherWay(Number(userId), photo.owner_id))
+    ) {
+      throw new GalleryBlockedException();
+    }
     await Repo.setReaction(id, Number(userId), value);
     return toSocialDto(await Repo.stats(id, Number(userId)));
   },

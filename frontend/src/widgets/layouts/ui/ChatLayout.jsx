@@ -310,7 +310,7 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
 
       <ChatSidebar
         login={login}
-        users={visibleRoomUsers}
+        users={roomUsers}
         activeRoom={activeRoom}
         roomCounts={roomCounts}
         selectedNicknames={targetNicknames}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Camera, ChevronDown, Send } from "lucide-react";
+import { Ban, Camera, ChevronDown, LockOpen, Send, UserMinus, UserPlus } from "lucide-react";
 
 import { useFriendStore, FriendsList } from "@features/friends";
 import { useBlockStore, BlockedUsersList } from "@features/block";
@@ -61,6 +61,11 @@ export function UsersPanel({
   const friendLogins = useFriendStore((state) => state.friendLogins);
   const friendsCount = useFriendStore((state) => state.friends.length);
   const blockedCount = useBlockStore((state) => state.blocked.length);
+  const blockedLogins = useBlockStore((state) => state.blockedLogins);
+  const requestBlock = useBlockStore((state) => state.requestBlock);
+  const unblockUser = useBlockStore((state) => state.unblockUser);
+  const addFriend = useFriendStore((state) => state.addFriend);
+  const removeFriend = useFriendStore((state) => state.removeFriend);
   const isDarkTheme = useIsDarkTheme();
 
   const photoOwners = useGalleryActivityStore((state) => state.owners);
@@ -94,6 +99,12 @@ export function UsersPanel({
       </button>
     );
 
+  const renderAction = (label, Icon, onClick, className = "") => (
+    <button type="button" className={`user-action ${className}`} title={label} aria-label={label} onClick={onClick}>
+      <Icon size={15} />
+    </button>
+  );
+
   // Стан розгортання груп: за замовчуванням групи за статтю розгорнуті,
   // "Друзі" і "Заблоковані" — згорнуті. Явно змінені користувачем значення
   // лишаються, навіть якщо група тимчасово зникає (порожня).
@@ -125,9 +136,13 @@ export function UsersPanel({
     const isOwn = user.login === login;
     const isSelected = selectedNicknames.includes(user.login);
     const isFriendUser = friendLogins.has(user.login);
+    const isBlockedUser = blockedLogins.has(user.login);
 
     return (
-      <div key={user.id ?? user.login} className="app-sidebar-online-item">
+      <div
+        key={user.id ?? user.login}
+        className={`app-sidebar-online-item${isBlockedUser ? " is-blocked" : ""}`}
+      >
         {isOwn ? (
           <span className="app-sidebar-online-name nickname-own">
             <span
@@ -159,16 +174,18 @@ export function UsersPanel({
               </span>
               {user.login}
             </button>
-            {renderPhotoButton(user)}
-            <button
-              type="button"
-              className="user-action user-action-dm"
-              title="Надіслати приватне повідомлення"
-              aria-label={`Приватне повідомлення для ${user.login}`}
-              onClick={() => writePrivate(user)}
-            >
-              <Send size={15} />
-            </button>
+            {!isBlockedUser && (
+              <>
+                {renderPhotoButton(user)}
+                {renderAction(`Приватне повідомлення для ${user.login}`, Send, () => writePrivate(user))}
+                {isFriendUser
+                  ? renderAction(`Видалити ${user.login} з друзів`, UserMinus, () => removeFriend(user.login), "is-on")
+                  : renderAction(`Додати ${user.login} в друзі`, UserPlus, () => addFriend(user.login))}
+              </>
+            )}
+            {isBlockedUser
+              ? renderAction(`Розблокувати ${user.login}`, LockOpen, () => unblockUser(user.login), "is-danger")
+              : renderAction(`Заблокувати ${user.login}`, Ban, () => requestBlock(user.login))}
           </>
         )}
       </div>

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Ban } from "lucide-react";
 
 import { useDmStore } from "@features/dm";
+import { useBlockStore } from "@features/block";
 import { ChatComposer } from "@widgets/chat-composer";
 import { AppScrollbar } from "@shared/ui/scrollbar";
 import { ChatImageButton } from "@shared/ui/image-viewer";
@@ -23,6 +24,7 @@ export function PrivateChat({ login }) {
   const convo = useDmStore((state) => state.conversations[login]);
   const sendMessage = useDmStore((state) => state.sendMessage);
 
+  const blockedByMe = useBlockStore((state) => state.blockedLogins.has(login));
   const loadOlder = useDmStore((state) => state.loadOlder);
 
   const endRef = useRef(null);
@@ -110,7 +112,7 @@ export function PrivateChat({ login }) {
           useDmStore._loadHistory/_handleBlockedChanged): замість форми
           показуємо причину, щоб не отримувати мовчазне "не вдалося
           надіслати" після спроби. Реальна заборона — на бекенді. */}
-      {convo?.blocked ? (
+      {convo?.blocked || blockedByMe ? (
         <div className="private-chat-blocked-notice">
           <Ban size={16} />
           <span>Не можна надіслати повідомлення цьому користувачу</span>

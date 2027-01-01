@@ -1,6 +1,7 @@
 import { onCommand } from "./command.js";
 import { BaseException } from "../exceptions/base.exception.js";
 import { BlockService } from "../services/block.service.js";
+import { BlockRepository } from "../repositories/block.repository.js";
 import { FriendService } from "../services/friend.service.js";
 import { SOCKET_EVENTS, dmChannel } from "../constants/chat.constants.js";
 import logger from "../config/logger.js";
@@ -59,6 +60,14 @@ export function registerBlockSocket(io, socket) {
       const friends = await FriendService.listFriends({ ownerId: socket.data.userId });
       io.to(dmChannel(socket.data.userId)).emit(SOCKET_EVENTS.FRIEND_UPDATED, { friends });
 
+      io.to(dmChannel(targetId)).emit(SOCKET_EVENTS.FRIEND_UPDATED, {
+        friends: await FriendService.listFriends({ ownerId: targetId }),
+      });
+      io.to(dmChannel(socket.data.userId)).emit(SOCKET_EVENTS.DM_BLOCKED_CHANGED, {
+        by: resolvedLogin,
+        blocked: true,
+      });
+
       // Персональний канал ЗАБЛОКОВАНОГО — якщо в нього прямо зараз
       // відкрито діалог із блокувальником, DirectMessagesModal одразу
       // вимкне форму відправлення, не чекаючи наступного dm:open.
@@ -92,9 +101,15 @@ export function registerBlockSocket(io, socket) {
 
       io.to(dmChannel(socket.data.userId)).emit(SOCKET_EVENTS.BLOCK_UPDATED, { blocked });
 
+      // Співрозмовник міг заблокувати теж — тоді форма лишається вимкненою.
+      const still = await BlockRepository.isBlockedEitherWay(socket.data.userId, targetId);
       io.to(dmChannel(targetId)).emit(SOCKET_EVENTS.DM_BLOCKED_CHANGED, {
         by: socket.data.login,
-        blocked: false,
+        blocked: still,
+      });
+      io.to(dmChannel(socket.data.userId)).emit(SOCKET_EVENTS.DM_BLOCKED_CHANGED, {
+        by: resolvedLogin,
+        blocked: still,
       });
 
       if (typeof ack === "function") {

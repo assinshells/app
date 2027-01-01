@@ -29,7 +29,8 @@
 .private-view,
 .app-panel,
 .modal,
-.photo-viewer {
+.photo-viewer,
+.dm-delete-overlay {
   --auth-page-bg: #efebfb;
   /* непрозорий: потрібен для autofill і селектів */
   --auth-card-bg: #ffffff;
@@ -84,7 +85,8 @@
 [data-theme="dark"] .private-view,
 [data-theme="dark"] .app-panel,
 [data-theme="dark"] .modal,
-[data-theme="dark"] .photo-viewer {
+[data-theme="dark"] .photo-viewer,
+[data-theme="dark"] .dm-delete-overlay {
   --auth-page-bg: #1c1a2d;
   --auth-card-bg: #171524;
   --auth-field-bg: #201e2f;

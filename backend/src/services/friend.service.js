@@ -28,7 +28,7 @@ export const FriendService = {
       throw new FriendValidationException(FRIEND_ERRORS.USER_NOT_FOUND);
     }
 
-    const alreadyBlocked = await BlockRepository.isBlocked(ownerId, target.id);
+    const alreadyBlocked = await BlockRepository.isBlockedEitherWay(ownerId, target.id);
     if (alreadyBlocked) {
       throw new FriendValidationException(FRIEND_ERRORS.CANNOT_FRIEND_BLOCKED);
     }

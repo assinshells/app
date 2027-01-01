@@ -557,5 +557,37 @@
   .photo-comments { flex: 1 0 auto; overflow: visible; }
   .photo-viewer-composer { position: sticky; bottom: 0; }
   .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .user-action { width: 34px; height: 34px; }
+  .user-action { width: 30px; height: 34px; }
 }
+
+/* ---------- дії в списку користувачів і видалення чату ---------- */
+.user-action.is-on { color: var(--ui-primary); }
+.user-action.is-danger { color: var(--ui-danger); }
+.app-sidebar-online-item.is-blocked .app-sidebar-online-name { opacity: 0.5; text-decoration: line-through; }
+.app-sidebar-online-item { gap: 0.15rem; }
+.photo-footer button:disabled,
+.photo-reaction:disabled { opacity: 0.4; cursor: not-allowed; }
+.dm-delete-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.6);
+}
+.dm-delete-box {
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.25rem;
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-border-radius);
+  background: var(--ui-body-bg);
+  color: var(--ui-body-color);
+}
+.dm-delete-box h3 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.dm-delete-box p { margin: 0; font-size: 0.85rem; color: var(--ui-secondary-color); }

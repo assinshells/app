@@ -4,6 +4,7 @@ export const toSocialDto = (row) => ({
   myReaction: row.my_reaction ?? 0,
   commentCount: row.comments,
   unread: row.unread,
+  blocked: Boolean(row.blocked),
 });
 
 export const toOwnDto = (row) => ({

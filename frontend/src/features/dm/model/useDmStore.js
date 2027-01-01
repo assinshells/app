@@ -11,6 +11,8 @@ const DM_LIST = "dm:list";
 const DM_SEND = "dm:send";
 const DM_NEW = "dm:new";
 const DM_READ = "dm:read";
+const DM_DELETE = "dm:delete";
+const DM_CLEARED = "dm:cleared";
 // "Мене (не)заблокував співрозмовник" — жива подія в персональний
 // канал (див. backend sockets/block.socket.js) — оновлює прапорець
 // blocked уже відкритого діалогу, не чекаючи наступного dm:open.
@@ -296,7 +298,9 @@ export const useDmStore = create((set, get) => ({
         conversations[summary.login] = {
           login: summary.login,
           color: summary.color,
-          messages: existing?.messages ?? [],
+          // порожнє прев'ю — історію стерли, поки ми були офлайн
+          messages:
+            summary.lastMessage?.text == null && !summary.lastMessage?.hasImage ? [] : existing?.messages ?? [],
           lastMessage: summary.lastMessage,
           loading: existing?.loading ?? false,
           loaded: existing?.loaded ?? false,
@@ -352,6 +356,36 @@ export const useDmStore = create((set, get) => ({
     }
     return result;
   },
+
+  // block=true — стерти історію в обох і заблокувати співрозмовника.
+  deleteConversation: async (login, block) => {
+    const result = await emitWithAck(DM_DELETE, { login, block });
+    if (result?.success) get()._handleCleared({ login, removed: true });
+    return result;
+  },
+
+  // removed — прибрати діалог зі списку (видалив я); інакше лишається порожнім.
+  _handleCleared: ({ login, removed }) =>
+    set((state) => {
+      const conversations = { ...state.conversations };
+      if (removed) {
+        delete conversations[login];
+        return {
+          conversations,
+          order: state.order.filter((l) => l !== login),
+          panelLogin: state.panelLogin === login ? null : state.panelLogin,
+        };
+      }
+      if (!conversations[login]) return state;
+      conversations[login] = {
+        ...conversations[login],
+        messages: [],
+        lastMessage: undefined,
+        unreadCount: 0,
+        hasOlder: false,
+      };
+      return { conversations };
+    }),
 
   clearSendError: () => set({ sendError: null }),
 
@@ -439,3 +473,11 @@ chatSocket.__dmBlockedChangedHandler = (payload) => {
   useDmStore.getState()._handleBlockedChanged(payload);
 };
 chatSocket.on(DM_BLOCKED_CHANGED, chatSocket.__dmBlockedChangedHandler);
+
+if (chatSocket.__dmClearedHandler) {
+  chatSocket.off(DM_CLEARED, chatSocket.__dmClearedHandler);
+}
+chatSocket.__dmClearedHandler = (payload) => {
+  useDmStore.getState()._handleCleared(payload);
+};
+chatSocket.on(DM_CLEARED, chatSocket.__dmClearedHandler);

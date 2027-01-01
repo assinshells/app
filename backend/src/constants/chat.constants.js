@@ -180,6 +180,8 @@ export const SOCKET_EVENTS = Object.freeze({
   // викликається (історія вже завантажена), тож без цього окремого
   // події read_at для такого повідомлення не проставився б.
   DM_READ: "dm:read",
+  DM_DELETE: "dm:delete",
+  DM_CLEARED: "dm:cleared",
   // "Мене (не)заблокував співрозмовник" — адресна подія в персональний
   // канал ІНШОЇ сторони блокування (див. sockets/block.socket.js), щоб
   // уже відкрита в неї DirectMessagesModal з цим діалогом одразу

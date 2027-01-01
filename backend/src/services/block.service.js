@@ -37,6 +37,7 @@ export const BlockService = {
     // FriendRepository.remove, якщо дружби й не було) — не впливає на
     // результат самого блокування.
     await FriendRepository.remove(blockerId, target.id);
+    await FriendRepository.remove(target.id, blockerId);
 
     return { targetId: target.id, targetLogin: target.login };
   },

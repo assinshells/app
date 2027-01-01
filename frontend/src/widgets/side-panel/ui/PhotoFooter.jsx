@@ -28,8 +28,9 @@ export function PhotoFooter({ photo, nick, onChange, onOpen }) {
       type="button"
       className={photo.myReaction === value ? "is-active" : ""}
       aria-pressed={photo.myReaction === value}
+      disabled={photo.blocked}
       aria-label={`${label}: ${count}`}
-      title={label}
+      title={photo.blocked ? "Недоступно через блокування" : label}
       onClick={() => react(value)}
     >
       <Icon size={14} /> {count}

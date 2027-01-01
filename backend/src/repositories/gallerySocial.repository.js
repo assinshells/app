@@ -5,6 +5,7 @@ import { pool } from "../config/database.js";
 const unreadSql = (v) => `(
   SELECT COUNT(*)::int FROM user_gallery_comments c
   WHERE c.photo_id = p.id AND c.author_id <> ${v}
+    AND NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE ub.blocker_id = ${v} AND ub.blocked_id = c.author_id)
     AND (p.owner_id = ${v} OR EXISTS (
       SELECT 1 FROM user_gallery_comments m WHERE m.photo_id = p.id AND m.author_id = ${v}))
     AND c.id > COALESCE((SELECT last_read_id FROM user_gallery_comment_reads r
@@ -16,7 +17,10 @@ export const socialColumns = (v) => `
   (SELECT COUNT(*)::int FROM user_gallery_reactions r WHERE r.photo_id = p.id AND r.value = -1) AS dislikes,
   (SELECT value FROM user_gallery_reactions r WHERE r.photo_id = p.id AND r.user_id = ${v}) AS my_reaction,
   (SELECT COUNT(*)::int FROM user_gallery_comments c WHERE c.photo_id = p.id) AS comments,
-  ${unreadSql(v)} AS unread`;
+  ${unreadSql(v)} AS unread,
+  EXISTS (SELECT 1 FROM user_blocks b
+    WHERE (b.blocker_id = ${v} AND b.blocked_id = p.owner_id)
+       OR (b.blocker_id = p.owner_id AND b.blocked_id = ${v})) AS blocked`;
 
 export const GallerySocialRepository = {
   async ownerLogins() {
@@ -113,7 +117,9 @@ export const GallerySocialRepository = {
        JOIN LATERAL (
          SELECT c.id, c.body, a.login FROM user_gallery_comments c
          JOIN users a ON a.id = c.author_id
-         WHERE c.photo_id = p.id ORDER BY c.id DESC LIMIT 1
+         WHERE c.photo_id = p.id AND NOT EXISTS (
+           SELECT 1 FROM user_blocks ub WHERE ub.blocker_id = $1 AND ub.blocked_id = c.author_id)
+         ORDER BY c.id DESC LIMIT 1
        ) last ON TRUE
        WHERE p.status = 'approved'
        ORDER BY (${unreadSql("$1")} > 0) DESC, last.id DESC
