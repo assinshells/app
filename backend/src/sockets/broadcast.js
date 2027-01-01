@@ -1,7 +1,9 @@
-import { SOCKET_EVENTS } from "../constants/chat.constants.js";
+import { SOCKET_EVENTS, ROOM_IDS } from "../constants/chat.constants.js";
 import { RoomPresence } from "./presence.js";
 import logger from "../config/logger.js";
 import { coalesce } from "./coalesce.js";
+import { createEventBatch } from "./eventBatch.js";
+import { redisClient } from "../config/redis.js";
 
 /**
  * Розсилки складу кімнат.
@@ -53,15 +55,40 @@ export const broadcastRoomsState = (io) =>
  * joinRoom нижче. gender потрібен фронтенду, щоб обрати форму дієслова
  * (див. shared/lib/systemMessage.js).
  */
-export function broadcastSystemEvent(io, scopeRoom, { event, login, gender, color, room }) {
+const batches = new WeakMap(); // io -> eventBatch
+
+function emitSystem(io, scopeRoom, data) {
   io.to(scopeRoom).emit(SOCKET_EVENTS.SYSTEM_EVENT, {
     id: `sys-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     type: "system",
-    event,
-    login,
-    gender,
-    color,
-    room,
+    ...data,
     timestamp: Date.now(),
   });
+}
+
+function batchFor(io) {
+  if (!batches.has(io)) {
+    batches.set(
+      io,
+      createEventBatch({
+        redis: redisClient,
+        rooms: ROOM_IDS,
+        emit: (scopeRoom, data) => emitSystem(io, scopeRoom, data),
+        onError: (err) => logger.warn(`Групування подій не вдалося: ${err.message}`),
+      }),
+    );
+  }
+  return batches.get(io);
+}
+
+/** Як і інші розсилки, НІКОЛИ не відхиляє проміс. */
+export async function broadcastSystemEvent(io, scopeRoom, { event, login, gender, color, room }) {
+  const user = { login, gender, color };
+  try {
+    await batchFor(io).add(scopeRoom, { event, room, user });
+  } catch (err) {
+    // Redis не відповів: показуємо одразу, без групування.
+    logger.warn(`Черга подій недоступна: ${err.message}`);
+    emitSystem(io, scopeRoom, { event, room, users: [user] });
+  }
 }

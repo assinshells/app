@@ -5,7 +5,7 @@ import { Pause } from "lucide-react";
 import { formatMessageTime } from "@shared/lib/message.js";
 import { getEffectiveColorHex, getModeratorColorHex } from "@shared/constants/color.constants.js";
 import { useIsDarkTheme } from "@shared/lib/theme.js";
-import { getSystemVerb, hasRoomLink } from "@shared/lib/systemMessage.js";
+import { getSystemVerb, groupByGender, hasRoomLink } from "@shared/lib/systemMessage.js";
 import { ROOMS_BY_ID } from "@features/chat/constants/rooms.constants.js";
 import { AppScrollbar } from "@shared/ui/scrollbar";
 import { SmileyText, limitSmileys } from "@shared/ui/smileys";
@@ -125,25 +125,43 @@ function renderMessageText(text, currentUser, knownLogins, messageColorHex) {
  * обрав у налаштуваннях (див. features/settings).
  */
 function SystemMessageRow({ message, currentUser, onNicknameClick, onRoomClick, isDarkTheme }) {
-  const isOwn = message.login === currentUser;
   const timeLabel = formatMessageTime(message.timestamp);
   const roomName = ROOMS_BY_ID[message.room]?.name ?? message.room;
 
-  const verb = getSystemVerb(message.event, message.gender);
+  const renderNickname = ({ login, color }) =>
+    login === currentUser ? (
+      <span className="nickname-own">{login}</span>
+    ) : (
+      <button
+        type="button"
+        className="system-message-nickname-btn"
+        title="Додати користувача у форму повідомлення"
+        style={{ "--user-color": getEffectiveColorHex(color, isDarkTheme) }}
+        onClick={() => onNicknameClick?.(login)}
+      >
+        {login}
+      </button>
+    );
 
-  const nicknameEl = isOwn ? (
-    <span className="nickname-own">{message.login}</span>
-  ) : (
-    <button
-      type="button"
-      className="system-message-nickname-btn"
-      title="Додати користувача у форму повідомлення"
-      style={{ "--user-color": getEffectiveColorHex(message.color, isDarkTheme) }}
-      onClick={() => onNicknameClick?.(message.login)}
-    >
-      {message.login}
-    </button>
-  );
+  // "зайшов нік1, нік2, зайшла нік3, влізло нік4"
+  const groups = groupByGender(message.users).map(({ gender, users }, groupIndex) => {
+    const verb = getSystemVerb(message.event, gender);
+    return (
+      <Fragment key={gender}>
+        {groupIndex > 0 && ", "}
+        {/* Перехід і вихід починають речення, тому з великої літери. */}
+        {groupIndex === 0 && message.event !== "join"
+          ? verb.charAt(0).toUpperCase() + verb.slice(1)
+          : verb}{" "}
+        {users.map((user, i) => (
+          <Fragment key={user.login}>
+            {i > 0 && ", "}
+            {renderNickname(user)}
+          </Fragment>
+        ))}
+      </Fragment>
+    );
+  });
 
   const roomEl = hasRoomLink(message.event) ? (
     <button
@@ -160,21 +178,11 @@ function SystemMessageRow({ message, currentUser, onNicknameClick, onRoomClick, 
     <div className="message message-system" data-message-id={message.id}>
       <div className="message-content">
         <span className="message-time">{timeLabel}</span>{" "}
-        {message.event === "join" && (
-          <span className="system-message-text">
-            В кімнату {verb} {nicknameEl}
-          </span>
-        )}
-        {message.event === "switch" && (
-          <span className="system-message-text">
-            {nicknameEl} {verb} в кімнату {roomEl}
-          </span>
-        )}
-        {message.event === "leave" && (
-          <span className="system-message-text">
-            {nicknameEl} {verb} з кімнати
-          </span>
-        )}
+        <span className="system-message-text">
+          {message.event === "join" && <>В кімнату {groups}</>}
+          {message.event === "switch" && <>{groups} в кімнату {roomEl}</>}
+          {message.event === "leave" && <>{groups} з кімнати</>}
+        </span>
       </div>
     </div>
   );

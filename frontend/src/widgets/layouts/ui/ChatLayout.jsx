@@ -115,10 +115,15 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
 
   const visibleMessages = useMemo(
     () =>
-      messages.filter((message) => {
+      messages.flatMap((message) => {
+        // Групове повідомлення про вхід: прибираємо лише заблоковані ніки.
+        if (message.users) {
+          const users = message.users.filter((user) => !blockedLogins.has(user.login));
+          return users.length ? [{ ...message, users }] : [];
+        }
         const author =
           message.type === "system" ? message.login : message.author;
-        return !blockedLogins.has(author);
+        return blockedLogins.has(author) ? [] : [message];
       }),
     [messages, blockedLogins],
   );

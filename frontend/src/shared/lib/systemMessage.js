@@ -20,6 +20,23 @@ export function getSystemVerb(event, gender) {
   return forms?.[gender] ?? forms?.unknown;
 }
 
+// Порядок груп в одному повідомленні про вхід.
+const GENDER_ORDER = Object.freeze(["male", "female", "unknown"]);
+
+/**
+ * groupByGender — [{ gender, users }] у порядку GENDER_ORDER, порожні
+ * групи пропускаються. Всередині групи зберігається порядок входу.
+ * Невідоме значення gender вважається "unknown".
+ */
+export function groupByGender(users = []) {
+  const normalize = (gender) => (GENDER_ORDER.includes(gender) ? gender : "unknown");
+
+  return GENDER_ORDER.map((gender) => ({
+    gender,
+    users: users.filter((user) => normalize(user.gender) === gender),
+  })).filter((group) => group.users.length > 0);
+}
+
 /**
  * hasRoomLink — для яких подій у повідомленні є клікабельна назва
  * кімнати. Для 'join' (вхід у чат) назву кімнати не показуємо —
