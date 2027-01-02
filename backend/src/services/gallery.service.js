@@ -1,8 +1,8 @@
 import { GalleryRepository } from "../repositories/gallery.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { ImageProvider } from "../providers/image.provider.js";
+import { ImageProcessor } from "../providers/imageProcessor.js";
 import {
-  GALLERY_ERRORS,
   GALLERY_LIMITS,
   GALLERY_PAGE,
   GALLERY_SEARCH_MAX_LENGTH,
@@ -85,13 +85,11 @@ export const GalleryService = {
    * перевіряються за самими байтами (ImageProvider.normalize), заявлений
    * клієнтом mime не використовується. Нове фото завжди 'pending'.
    */
-  async upload({ userId, image, thumb }) {
-    const full = ImageProvider.normalize(decodeBase64(image));
-    const small = ImageProvider.normalize(decodeBase64(thumb));
-
-    if (small.size > GALLERY_LIMITS.MAX_THUMB_BYTES) {
-      throw new GalleryValidationException(GALLERY_ERRORS.TOO_LARGE, "GALLERY_THUMB_TOO_LARGE");
-    }
+  async upload({ userId, image }) {
+    const full = await ImageProcessor.sanitize(ImageProvider.normalize(decodeBase64(image)));
+    // Мініатюру робить сервер: надіслана клієнтом могла б показувати інше,
+    // ніж саме фото, яке бачить перевіряючий.
+    const small = await ImageProcessor.thumbnail(full, GALLERY_LIMITS.MAX_THUMB_BYTES);
 
     const row = await GalleryRepository.create({
       ownerId: Number(userId),

@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -80,6 +81,9 @@ after(async () => {
   await db.drop();
   await redisMod.disconnectRedis();
 });
+
+const picture = () =>
+  sharp({ create: { width: 8, height: 8, channels: 3, background: "#369" } }).jpeg().toBuffer();
 
 test("забанений не отримує історію без room чи з невідомою кімнатою", { skip }, async () => {
   const user = await register("banned1");
@@ -201,7 +205,7 @@ test("картинка кімнати недоступна тому, кому к
   const viewer = await register("viewer");
   const sock = await open(author);
   await ask(sock, "room:join", { room: "kyiv" });
-  const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
+  const image = await picture();
   assert.equal((await ask(sock, "message:send", { image })).success, true);
   const { rows } = await db.pool.query("SELECT image_id FROM messages WHERE image_id IS NOT NULL");
   const get = () => call(`/api/images/${rows[0].image_id}`, null, auth(viewer)).then((r) => r.status);
@@ -238,7 +242,7 @@ test("старі картинки стираються, повідомлення
   const stranger = await register("outsider");
   const sock = await open(author);
   await ask(sock, "room:join", { room: "lviv" });
-  const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+  const image = await picture();
   assert.equal((await ask(sock, "message:send", { image })).success, true);
   const { rows } = await db.pool.query(
     "SELECT image_id AS id FROM messages WHERE room = 'lviv' AND image_id IS NOT NULL",
@@ -259,7 +263,8 @@ test("старі картинки стираються, повідомлення
     "SELECT octet_length(i.data) AS bytes, i.size, m.id FROM chat_images i JOIN messages m ON m.image_id = i.id WHERE i.id = $1",
     [id],
   );
-  assert.deepEqual([after.rows[0].bytes, after.rows[0].size], [0, 8]);
+  assert.equal(after.rows[0].bytes, 0);
+  assert.ok(after.rows[0].size > 0);
 
   await db.pool.query(
     "INSERT INTO room_bans (user_id, room, until, permanent) VALUES ($1, 'lviv', NOW(), TRUE)",

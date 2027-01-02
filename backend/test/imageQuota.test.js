@@ -36,6 +36,7 @@ test("невдале збереження повертає квоту; текс�
         },
       },
       antiSpam: { assertAllowed: async () => {} },
+      images: { sanitize: async (picture) => picture },
       imageQuota: {
         reserve: async (_user, bytes) => (log.push(`reserve ${bytes}`), async () => log.push("release")),
       },

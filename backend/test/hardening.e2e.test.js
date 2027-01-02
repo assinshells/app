@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { io as connectClient } from "socket.io-client";
 import { createClient } from "redis";
+import sharp from "sharp";
 import { createTempDatabase, skipPg, skipRedis, TEST_REDIS_URL, sleep } from "./helpers/infra.js";
 
 /** Регресії: ліміти OTP, перебір email, життя сокета разом із сесією. */
@@ -174,4 +175,19 @@ test("повтор із тим самим clientMessageId не створює д
   assert.equal((await ask("dm:send", dm)).success, true);
   assert.equal((await ask("dm:send", dm)).duplicate, true);
   assert.equal(await count("private_messages", "private once"), 1);
+});
+
+test("галерея: підставні байти відхиляються, фото перекодовується, мініатюра своя", { skip }, async () => {
+  const s = await register("photographer");
+  const upload = (image) =>
+    call("/api/gallery", { image: image.toString("base64"), thumb: Buffer.from("ignored").toString("base64") }, auth(s));
+
+  const junk = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.from("not an image")]);
+  assert.equal((await upload(junk)).status, 400);
+
+  const photo = await sharp({ create: { width: 900, height: 600, channels: 3, background: "#369" } }).jpeg().toBuffer();
+  assert.equal((await upload(photo)).status, 201);
+  const { rows } = await db.pool.query("SELECT * FROM user_gallery_photos");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].mime, "image/webp");
 });

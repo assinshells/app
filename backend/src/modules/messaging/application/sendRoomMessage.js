@@ -1,3 +1,4 @@
+import { ImageProcessor } from "../../../providers/imageProcessor.js";
 const ROOM_REQUIRED = Object.freeze({
   code: "ROOM_REQUIRED",
   message: "Спочатку потрібно приєднатися до кімнати",
@@ -12,7 +13,7 @@ const ROOM_REQUIRED = Object.freeze({
  *
  * ports: handleCommand, moderate, publish. Повертає { rejected } або { message }.
  */
-export function createSendRoomMessage({ messages, antiSpam, imageQuota }) {
+export function createSendRoomMessage({ messages, antiSpam, imageQuota, images = ImageProcessor }) {
   return async function sendRoomMessage({ author, room, text, image, refs }, ports) {
     // room — лише серверний стан сокета, ніколи не з payload.
     if (!room) return { rejected: ROOM_REQUIRED };
@@ -22,8 +23,10 @@ export function createSendRoomMessage({ messages, antiSpam, imageQuota }) {
     await ports.moderate({ room, text, refs });
     await antiSpam.assertAllowed({ userId: author.id, scope: room, text });
 
-    const release = content.image
-      ? await imageQuota.reserve(author.id, content.image.size)
+    // Після антиспаму: перекодування дороге. У сховище йде лише результат.
+    const picture = content.image ? await images.sanitize(content.image) : null;
+    const release = picture
+      ? await imageQuota.reserve(author.id, picture.size)
       : null;
     let message;
     try {
@@ -34,7 +37,7 @@ export function createSendRoomMessage({ messages, antiSpam, imageQuota }) {
         authorBold: author.bold,
         authorItalic: author.italic,
         text,
-        image,
+        image: picture?.data,
         refs,
         room,
       });
