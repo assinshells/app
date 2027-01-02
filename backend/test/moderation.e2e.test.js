@@ -65,7 +65,7 @@ after(async () => {
 
 test("бан і +бан: заслання, закрита кімната, зняття", { skip }, async () => {
   const register = async (name) => {
-    const res = await call("/api/auth/login", { login: name, password: "secret1" });
+    const res = await call("/api/auth/login", { login: name, password: "secret-pass-1" });
     return session(await call("/api/auth/register", { noEmail: true }, { cookie: cookies(res) }));
   };
   const open = async (s) => {

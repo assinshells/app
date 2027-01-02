@@ -42,6 +42,8 @@ export const COOKIE_NAMES = Object.freeze({
   // Непрозорий id тимчасової реєстраційної сесії (httpOnly, див.
   // CookieProvider.setRegistrationCookie). Сам пароль у ній не зберігається.
   regSession: "regSession",
+  // Довірений пристрій (providers/device.provider.js).
+  device: "device",
 });
 
 // Стать — обов'язкове поле реєстрації без значення за замовчуванням —

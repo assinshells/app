@@ -1,6 +1,7 @@
 import { UserRepository } from "../repositories/user.repository.js";
 import { RegistrationSessionRepository } from "../repositories/registrationSession.repository.js";
 import { AttemptCounterRepository } from "../repositories/attemptCounter.repository.js";
+import { DeviceProvider } from "../providers/device.provider.js";
 import { PasswordProvider } from "../providers/password.provider.js";
 import { CaptchaProvider } from "../providers/captcha.provider.js";
 import { TokenService } from "./token.service.js";
@@ -40,6 +41,7 @@ export const createAuthFlowService = ({
   passwords = PasswordProvider,
   tokens = TokenService,
   captcha = CaptchaProvider,
+  devices = DeviceProvider,
   config = authConfig,
   log = logger,
 } = {}) => {
@@ -51,6 +53,7 @@ export const createAuthFlowService = ({
     password,
     ip,
     previousSessionId,
+    deviceToken,
   }) {
     const user = await users.findByLogin(login);
 
@@ -58,13 +61,15 @@ export const createAuthFlowService = ({
       // Спроба рахується ДО перевірки пароля, атомарним INCR: паралельні
       // запити не проскакують повз ліміт. Вузький ліміт — на пару логін+IP
       // (чужа адреса не блокує власника), широкий — на логін загалом.
-      const ipKey = counters.loginFailKey(login, ip);
-      const allKey = counters.loginFailKey(login);
+      // Для довіреного пристрою — власний лічильник замість IP та загального.
+      const device = devices.verify(deviceToken, user);
+      const pairKey = counters.loginFailKey(login, device ? `device:${device}` : ip);
+      const allKey = device ? null : counters.loginFailKey(login);
       const tooMany = () => new RateLimitException(AUTH_ERRORS.LOGIN_ATTEMPTS_EXCEEDED);
-      if ((await counters.increment(ipKey, loginGuard.windowSeconds)) > loginGuard.maxFailures) {
+      if ((await counters.increment(pairKey, loginGuard.windowSeconds)) > loginGuard.maxFailures) {
         throw tooMany();
       }
-      if ((await counters.increment(allKey, loginGuard.windowSeconds)) > loginGuard.maxFailures * 10) {
+      if (allKey && (await counters.increment(allKey, loginGuard.windowSeconds)) > loginGuard.maxFailures * 10) {
         throw tooMany();
       }
 
@@ -73,10 +78,19 @@ export const createAuthFlowService = ({
         // Нічого не створюємо, пароль не змінюємо, на реєстрацію не відправляємо.
         throw new AuthenticationException(AUTH_ERRORS.LOGIN_TAKEN_WRONG_PASSWORD);
       }
-      await counters.reset(ipKey);
-      await counters.reset(allKey);
+      await counters.reset(pairKey);
+      // Довірений вхід не обнуляє лічильник чужих спроб.
+      if (allKey) await counters.reset(allKey);
+      // Старий формат хеша оновлюється, поки пароль на руках.
+      if (passwords.needsRehash?.(user.password_hash)) {
+        await users.rehashPassword(user.id, await passwords.hash(password), user.password_hash);
+      }
       const pair = await tokens.issueTokenPair(user.id, user.token_version);
-      return { status: LOGIN_STATUS.AUTHENTICATED, ...pair };
+      return {
+        status: LOGIN_STATUS.AUTHENTICATED,
+        deviceToken: device ? deviceToken : devices.issue(user),
+        ...pair,
+      };
     }
 
     // Логіна немає — готуємо реєстрацію. Спершу валідація правил нового
@@ -190,7 +204,7 @@ export const createAuthFlowService = ({
       log.info(`Зареєстровано нового користувача id=${created.id}`);
 
       const pair = await tokens.issueTokenPair(created.id);
-      return { status: LOGIN_STATUS.AUTHENTICATED, login, ...pair };
+      return { status: LOGIN_STATUS.AUTHENTICATED, login, deviceToken: devices.issue(created), ...pair };
     } finally {
       await sessions.releaseLock(sessionId).catch(() => {});
     }

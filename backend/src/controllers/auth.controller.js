@@ -66,6 +66,7 @@ export const AuthController = {
         ...dto,
         ip: req.ip,
         previousSessionId: req.cookies?.[COOKIE_NAMES.regSession],
+        deviceToken: req.cookies?.[COOKIE_NAMES.device],
       });
 
       if (result.status === LOGIN_STATUS.REGISTRATION_REQUIRED) {
@@ -83,6 +84,7 @@ export const AuthController = {
       }
 
       const { accessToken, refreshToken, csrfToken } = result;
+      CookieProvider.setDeviceCookie(res, result.deviceToken);
       CookieProvider.setAuthCookies(res, { refreshToken, csrfToken });
       CookieProvider.clearRegistrationCookie(res);
       res.status(HTTP_STATUS.OK).json({
@@ -102,12 +104,13 @@ export const AuthController = {
     try {
       validateCompleteRegistrationRequest(req.body);
       const dto = toCompleteRegistrationDto(req.body);
-      const { accessToken, refreshToken, csrfToken, status, login } =
+      const { accessToken, refreshToken, csrfToken, status, login, deviceToken } =
         await AuthService.register({
           ...dto,
           sessionId: req.cookies?.[COOKIE_NAMES.regSession],
           ip: req.ip,
         });
+      CookieProvider.setDeviceCookie(res, deviceToken);
       CookieProvider.setAuthCookies(res, { refreshToken, csrfToken });
       CookieProvider.clearRegistrationCookie(res);
       res

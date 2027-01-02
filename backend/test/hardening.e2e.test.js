@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { io as connectClient } from "socket.io-client";
 import { createClient } from "redis";
 import sharp from "sharp";
+import crypto from "node:crypto";
 import { createTempDatabase, skipPg, skipRedis, TEST_REDIS_URL, sleep } from "./helpers/infra.js";
 
 /** Регресії: ліміти OTP, перебір email, життя сокета разом із сесією. */
@@ -33,10 +34,10 @@ const session = async (res) => {
 };
 const auth = (s) => ({ authorization: `Bearer ${s.access}`, cookie: s.cookie, "x-csrf-token": s.csrf });
 const register = async (login) => {
-  const started = await call("/api/auth/login", { login, password: "secret1" });
+  const started = await call("/api/auth/login", { login, password: "secret-pass-1" });
   return session(await call("/api/auth/register", { noEmail: true }, { cookie: cookies(started) }));
 };
-const signIn = async (login) => session(await call("/api/auth/login", { login, password: "secret1" }));
+const signIn = async (login) => session(await call("/api/auth/login", { login, password: "secret-pass-1" }));
 const refresh = (s) => call("/api/auth/refresh", {}, { cookie: s.cookie, "x-csrf-token": s.csrf });
 const connect = (s) =>
   new Promise((resolve, reject) => {
@@ -190,4 +191,24 @@ test("галерея: підставні байти відхиляються, ф
   const { rows } = await db.pool.query("SELECT * FROM user_gallery_photos");
   assert.equal(rows.length, 1);
   assert.equal(rows[0].mime, "image/webp");
+});
+
+test("вхід оновлює старий хеш і ставить cookie пристрою; ліміти лежать у Redis", { skip }, async () => {
+  await register("oldtimer");
+  const legacy = `abcd:${crypto.scryptSync("old123", "abcd", 64).toString("hex")}`;
+  await db.pool.query("UPDATE users SET password_hash = $1 WHERE login = 'oldtimer'", [legacy]);
+
+  const res = await call("/api/auth/login", { login: "oldtimer", password: "old123" });
+  assert.equal(res.status, 200); // короткий старий пароль і далі підходить
+  assert.match(res.headers.getSetCookie().join("\n"), /^device=[^;]+;.*HttpOnly/m);
+  const { rows } = await db.pool.query("SELECT password_hash FROM users WHERE login = 'oldtimer'");
+  assert.match(rows[0].password_hash, /^s2\$/);
+  assert.equal((await call("/api/auth/login", { login: "oldtimer", password: "old123" })).status, 200);
+
+  const redis = createClient({ url: REDIS_URL });
+  await redis.connect();
+  const keys = await redis.keys(`rl:${db.name}:login:*`);
+  assert.equal(keys.length, 1);
+  assert.ok((await redis.pTTL(keys[0])) > 0);
+  await redis.quit();
 });

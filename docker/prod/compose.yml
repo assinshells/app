@@ -61,7 +61,11 @@ services:
     image: redis:7-alpine
     container_name: dump-redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    # Пароль обов'язковий (fail fast, як і для postgres). Лише букви та
+    # цифри: значення потрапляє в REDIS_URL.
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD обов'язковий у продакшні}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
     volumes:
       - redis_data:/data
     healthcheck:
@@ -85,7 +89,7 @@ services:
       NODE_ENV: production
       PORT: ${BACKEND_PORT:-3000}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgre}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD обов'язковий у продакшні}@postgres:5432/${POSTGRES_DB:-postgre}
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       CLIENT_URL: https://${DOMAIN:-localhost}
       # Два проксі перед бекендом: caddy -> nginx.
       TRUST_PROXY: "2"

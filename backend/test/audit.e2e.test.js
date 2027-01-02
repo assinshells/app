@@ -24,7 +24,7 @@ const call = (url, body, headers = {}, method) =>
   });
 const cookies = (res) => res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 const register = async (login) => {
-  const start = await call("/api/auth/login", { login, password: "secret1" });
+  const start = await call("/api/auth/login", { login, password: "secret-pass-1" });
   const res = await call("/api/auth/register", { noEmail: true }, { cookie: cookies(start) });
   const json = await res.json();
   return { token: json.accessToken, csrf: json.csrfToken, cookie: cookies(res) };
@@ -145,7 +145,7 @@ test("паралельний підбір пароля не обходить л�
   assert.equal(statuses.filter((s) => s === 401).length, 10);
   assert.equal(statuses.filter((s) => s === 429).length, 40);
   // З тієї самої адреси навіть вірний пароль чекає кінця вікна.
-  assert.equal((await call("/api/auth/login", { login: "guessed", password: "secret1" })).status, 429);
+  assert.equal((await call("/api/auth/login", { login: "guessed", password: "secret-pass-1" })).status, 429);
 });
 
 test("email змінюється лише з поточним паролем", { skip }, async () => {
@@ -153,7 +153,7 @@ test("email змінюється лише з поточним паролем", {
   const patch = (body) => call("/api/auth/email", body, auth(user), "PATCH");
   assert.equal((await patch({ email: "a@b.co" })).status, 400);
   assert.equal((await patch({ email: "a@b.co", password: "nope-nope" })).status, 400);
-  const requested = await patch({ email: "a@b.co", password: "secret1" });
+  const requested = await patch({ email: "a@b.co", password: "secret-pass-1" });
   assert.equal(requested.status, 200);
   assert.equal((await requested.json()).pending, true);
   const stored = async () =>
@@ -221,7 +221,7 @@ test("картинка кімнати недоступна тому, кому к
 test("двійник наявного ніка не реєструється", { skip }, async () => {
   await register("kateryna");
   for (const login of ["Kateryna", "KATERYNA"]) {
-    const res = await call("/api/auth/login", { login, password: "secret1" });
+    const res = await call("/api/auth/login", { login, password: "secret-pass-1" });
     assert.equal(res.status, 409, login);
   }
 });

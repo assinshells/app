@@ -112,6 +112,12 @@ export const UserRepository = {
     }
   },
 
+  /** Той самий пароль у новому форматі: сесії не скидаються. */
+  async rehashPassword(id, passwordHash, previousHash) {
+    await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3", [
+      passwordHash, id, previousHash,
+    ]);
+  },
   async updatePassword(id, passwordHash) {
     const { rows } = await pool.query(
       "UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2 RETURNING token_version",

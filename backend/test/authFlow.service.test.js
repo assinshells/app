@@ -22,7 +22,7 @@ describe("Авторизація (крок 1: логін/пароль)", () => {
     const user = await seedUser(h);
     const res = await h.service.loginOrStartRegistration({
       login: "alice",
-      password: "secret1",
+      password: "secret-pass-1",
       ip: "1.1.1.1",
     });
     assert.equal(res.status, LOGIN_STATUS.AUTHENTICATED);
@@ -52,7 +52,7 @@ describe("Авторизація (крок 1: логін/пароль)", () => {
     const h = buildHarness();
     const res = await h.service.loginOrStartRegistration({
       login: "newbie",
-      password: "pass123",
+      password: "pass-word-123",
       ip: "2.2.2.2",
     });
     assert.equal(res.status, LOGIN_STATUS.REGISTRATION_REQUIRED);
@@ -61,16 +61,16 @@ describe("Авторизація (крок 1: логін/пароль)", () => {
     assert.equal(h.state.tokenCalls.length, 0, "авторизації ще немає");
     const stored = h.state.sessions.get(res.registrationSessionId);
     assert.equal(stored.data.login, "newbie");
-    assert.ok(!JSON.stringify(stored.data).includes("pass123"), "чистого пароля в сесії немає");
+    assert.ok(!JSON.stringify(stored.data).includes("pass-word-123"), "чистого пароля в сесії немає");
     assert.equal(stored.ttl, 900, "у сесії є термін дії");
   });
 
   test("4–5. Порожній логін / порожній пароль — помилка валідації", () => {
-    assert.throws(() => validateLoginRequest({ login: "", password: "secret1" }), ValidationException);
-    assert.throws(() => validateLoginRequest({ login: "   ", password: "secret1" }), ValidationException);
+    assert.throws(() => validateLoginRequest({ login: "", password: "secret-pass-1" }), ValidationException);
+    assert.throws(() => validateLoginRequest({ login: "   ", password: "secret-pass-1" }), ValidationException);
     assert.throws(() => validateLoginRequest({ login: "alice", password: "" }), ValidationException);
     assert.throws(() => validateLoginRequest({ login: "alice" }), ValidationException);
-    assert.throws(() => validateLoginRequest({ login: { $ne: 1 }, password: "secret1" }), ValidationException);
+    assert.throws(() => validateLoginRequest({ login: { $ne: 1 }, password: "secret-pass-1" }), ValidationException);
   });
 
   test("6. Перебір пароля — після ліміту з однієї IP вхід з неї блокується", async () => {
@@ -82,10 +82,10 @@ describe("Авторизація (крок 1: логін/пароль)", () => {
       await assert.rejects(login(`bad-pass-${i}`, "3.3.3.3"), AuthenticationException);
     }
     // з тієї ж адреси навіть правильний пароль не проходить
-    await assert.rejects(login("secret1", "3.3.3.3"), RateLimitException);
+    await assert.rejects(login("secret-pass-1", "3.3.3.3"), RateLimitException);
     assert.equal(h.state.tokenCalls.length, 0);
     // чужі спроби не блокують власника з іншої адреси
-    await login("secret1", "9.9.9.9");
+    await login("secret-pass-1", "9.9.9.9");
     assert.equal(h.state.tokenCalls.length, 1);
   });
 
@@ -102,10 +102,10 @@ describe("Авторизація (крок 1: логін/пароль)", () => {
   test("Ліміт стартів реєстрації з однієї IP", async () => {
     const h = buildHarness();
     for (let i = 0; i < 3; i++) {
-      await h.service.loginOrStartRegistration({ login: `user${i}`, password: "pass123", ip: "4.4.4.4" });
+      await h.service.loginOrStartRegistration({ login: `user${i}`, password: "pass-word-123", ip: "4.4.4.4" });
     }
     await assert.rejects(
-      h.service.loginOrStartRegistration({ login: "user99", password: "pass123", ip: "4.4.4.4" }),
+      h.service.loginOrStartRegistration({ login: "user99", password: "pass-word-123", ip: "4.4.4.4" }),
       RateLimitException,
     );
   });
@@ -114,7 +114,7 @@ describe("Авторизація (крок 1: логін/пароль)", () => {
     const h = buildHarness();
     for (const login of ["ab", "x".repeat(21), " lead", "trail "]) {
       await assert.rejects(
-        h.service.loginOrStartRegistration({ login, password: "pass123", ip: "5.5.5.5" }),
+        h.service.loginOrStartRegistration({ login, password: "pass-word-123", ip: "5.5.5.5" }),
         ValidationException,
         `логін «${login}»`,
       );
@@ -124,10 +124,10 @@ describe("Авторизація (крок 1: логін/пароль)", () => {
 
   test("Нова спроба входу замінює попередню незавершену реєстраційну сесію", async () => {
     const h = buildHarness();
-    const first = await h.service.loginOrStartRegistration({ login: "first", password: "pass123", ip: "6.6.6.6" });
+    const first = await h.service.loginOrStartRegistration({ login: "first", password: "pass-word-123", ip: "6.6.6.6" });
     const second = await h.service.loginOrStartRegistration({
       login: "second",
-      password: "pass123",
+      password: "pass-word-123",
       ip: "6.6.6.6",
       previousSessionId: first.registrationSessionId,
     });
@@ -137,7 +137,7 @@ describe("Авторизація (крок 1: логін/пароль)", () => {
 });
 
 describe("Завершення реєстрації («В чат»)", () => {
-  const start = async (h, login = "newbie", password = "pass123") =>
+  const start = async (h, login = "newbie", password = "pass-word-123") =>
     (await h.service.loginOrStartRegistration({ login, password, ip: "7.7.7.7" })).registrationSessionId;
 
   test("7+16. Коректний email + CAPTCHA — акаунт створено, вхід виконано, стать unknown і колір black", async () => {
@@ -157,7 +157,7 @@ describe("Завершення реєстрації («В чат»)", () => {
     assert.equal(u.email, "new@example.com");
     assert.equal(u.gender, "unknown");
     assert.equal(u.color, "black");
-    assert.ok(!u.password_hash.includes("pass123"), "пароль зберігається лише як хеш");
+    assert.ok(!u.password_hash.includes("pass-word-123"), "пароль зберігається лише як хеш");
     assert.deepEqual(h.state.captchaCalls, [{ token: "tok", ip: "7.7.7.7" }]);
     assert.equal(h.state.sessions.size, 0, "сесія завершена");
   });
@@ -341,7 +341,7 @@ describe("Завершення реєстрації («В чат»)", () => {
     const h = buildHarness();
     const sessionId = await start(h);
     await h.service.completeRegistration({ sessionId, email: null, captchaToken: "t", ip: "7.7.7.7" });
-    const res = await h.service.loginOrStartRegistration({ login: "newbie", password: "pass123", ip: "8.8.8.8" });
+    const res = await h.service.loginOrStartRegistration({ login: "newbie", password: "pass-word-123", ip: "8.8.8.8" });
     assert.equal(res.status, LOGIN_STATUS.AUTHENTICATED);
   });
 });

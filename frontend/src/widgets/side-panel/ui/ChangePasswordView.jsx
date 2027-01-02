@@ -6,7 +6,7 @@ import { requestPasswordChange } from "@shared/api/profile.api.js";
 import { SubPanelView } from "./SubPanelView.jsx";
 import { PasswordOtpView } from "./PasswordOtpView.jsx";
 
-const MIN_PASSWORD_LENGTH = 6;
+const MIN_PASSWORD_LENGTH = 10;
 
 /**
  * ChangePasswordView — вкладена панель "Змінити пароль" (Безпека).

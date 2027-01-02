@@ -1,10 +1,12 @@
 import rateLimit from "express-rate-limit";
+import { RedisRateStore } from "./redisRateStore.js";
 import { authConfig } from "../config/auth.config.js";
 import { AUTH_ERRORS } from "../constants/auth.constants.js";
 import { GALLERY_LIMITS } from "../constants/gallery.constants.js";
 
-const makeRateLimiter = (maxRequests) =>
+const makeRateLimiter = (name, maxRequests) =>
   rateLimit({
+    store: new RedisRateStore(name),
     windowMs: authConfig.rateLimit.windowMs,
     max: maxRequests,
     standardHeaders: true,
@@ -23,6 +25,7 @@ const makeRateLimiter = (maxRequests) =>
 // Завантаження в фотогалерею — рахується по userId (роут стоїть після
 // authGuard), а не по IP: за nginx усі користувачі мають спільний IP.
 const galleryUploadLimiter = rateLimit({
+  store: new RedisRateStore("gallery"),
   windowMs: GALLERY_LIMITS.UPLOAD_RATE_WINDOW_MS,
   max: GALLERY_LIMITS.UPLOAD_RATE_MAX,
   standardHeaders: true,
@@ -40,12 +43,12 @@ const galleryUploadLimiter = rateLimit({
 });
 
 export const RateLimitProvider = {
-  login: makeRateLimiter(authConfig.rateLimit.login.max),
-  register: makeRateLimiter(authConfig.rateLimit.register.max),
-  forgotPassword: makeRateLimiter(authConfig.rateLimit.forgotPassword.max),
-  verifyOtp: makeRateLimiter(authConfig.rateLimit.verifyOtp.max),
-  resetPassword: makeRateLimiter(authConfig.rateLimit.resetPassword.max),
-  refresh: makeRateLimiter(authConfig.rateLimit.refresh.max),
-  registrationSession: makeRateLimiter(authConfig.rateLimit.refresh.max),
+  login: makeRateLimiter("login", authConfig.rateLimit.login.max),
+  register: makeRateLimiter("register", authConfig.rateLimit.register.max),
+  forgotPassword: makeRateLimiter("forgotPassword", authConfig.rateLimit.forgotPassword.max),
+  verifyOtp: makeRateLimiter("verifyOtp", authConfig.rateLimit.verifyOtp.max),
+  resetPassword: makeRateLimiter("resetPassword", authConfig.rateLimit.resetPassword.max),
+  refresh: makeRateLimiter("refresh", authConfig.rateLimit.refresh.max),
+  registrationSession: makeRateLimiter("registrationSession", authConfig.rateLimit.refresh.max),
   galleryUpload: galleryUploadLimiter,
 };

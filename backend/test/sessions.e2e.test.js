@@ -72,7 +72,7 @@ after(async () => {
 });
 
 test("зміна та скидання пароля відкликають старі сесії", { skip }, async () => {
-  const login = await call("/api/auth/login", { login: "carol", password: "secret1" });
+  const login = await call("/api/auth/login", { login: "carol", password: "secret-pass-1" });
   const first = await session(await call("/api/auth/register", { noEmail: true }, { cookie: cookies(login) }));
   await db.pool.query("UPDATE users SET email = 'c@x.io' WHERE login = 'carol'");
 
@@ -84,7 +84,7 @@ test("зміна та скидання пароля відкликають ст�
   assert.equal((await call("/api/auth/password-change/request", {}, auth)).status, 200);
   const changed = await call(
     "/api/auth/password-change/confirm",
-    { otpCode: await lastOtp(), password: "newpass1", confirmPassword: "newpass1" },
+    { otpCode: await lastOtp(), password: "new-pass-word-1", confirmPassword: "new-pass-word-1" },
     auth,
   );
   assert.equal(changed.status, 200);
@@ -102,7 +102,7 @@ test("зміна та скидання пароля відкликають ст�
   await call("/api/auth/forgot-password", { email: "c@x.io" });
   const verified = await (await call("/api/auth/verify-otp", { email: "c@x.io", otpCode: await lastOtp() })).json();
   const reset = await call("/api/auth/reset-password", {
-    verifiedToken: verified.verifiedToken, password: "newpass2", confirmPassword: "newpass2",
+    verifiedToken: verified.verifiedToken, password: "new-pass-word-2", confirmPassword: "new-pass-word-2",
   });
   assert.deepEqual(await reset.json(), { success: true });
   await sleep(200);
@@ -112,7 +112,7 @@ test("зміна та скидання пароля відкликають ст�
 });
 
 test("помилка БД у message:send не зупиняє сервер і не витікає клієнту", { skip }, async () => {
-  const s = await session(await call("/api/auth/login", { login: "carol", password: "newpass2" }));
+  const s = await session(await call("/api/auth/login", { login: "carol", password: "new-pass-word-2" }));
   const socket = await connect(s);
   await socket.timeout(3000).emitWithAck("room:join", "general");
   await db.pool.query("ALTER TABLE messages RENAME TO messages_off");
@@ -133,7 +133,7 @@ test("publish при закритому Redis не відхиляється", { 
 });
 
 test("антиспам відхиляє часті повідомлення; старих маршрутів модерації немає", { skip }, async () => {
-  const s = await session(await call("/api/auth/login", { login: "carol", password: "newpass2" }));
+  const s = await session(await call("/api/auth/login", { login: "carol", password: "new-pass-word-2" }));
   const socket = await connect(s);
   await socket.timeout(3000).emitWithAck("room:join", "general");
   const send = () => socket.timeout(3000).emitWithAck("message:send", { text: "Херсон" });

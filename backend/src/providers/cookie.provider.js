@@ -59,6 +59,17 @@ export const CookieProvider = {
     });
   },
 
+  /** Переживає вихід з акаунта: саме для наступного входу вона й потрібна. */
+  setDeviceCookie(res, token) {
+    res.cookie(COOKIE_NAMES.device, token, {
+      secure: env.isProduction,
+      sameSite: "strict",
+      httpOnly: true,
+      path: "/api/auth",
+      maxAge: 180 * 24 * 60 * 60 * 1000,
+    });
+  },
+
   clearRegistrationCookie(res) {
     res.clearCookie(COOKIE_NAMES.regSession, {
       path: "/api/auth",

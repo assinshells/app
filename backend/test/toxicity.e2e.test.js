@@ -18,7 +18,7 @@ const call = (url, body, headers = {}) =>
 const cookies = (res) => res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 
 async function open(name) {
-  const login = await call("/api/auth/login", { login: name, password: "secret1" });
+  const login = await call("/api/auth/login", { login: name, password: "secret-pass-1" });
   const res = await call("/api/auth/register", { noEmail: true }, { cookie: cookies(login) });
   const { accessToken, ...rest } = await res.json();
   assert.ok(accessToken, `${name}: ${login.status}/${res.status} ${JSON.stringify(rest)}`);

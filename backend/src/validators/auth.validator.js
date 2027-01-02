@@ -1,3 +1,4 @@
+import { MAX_PASSWORD_LENGTH, passwordProblem } from "../modules/auth/domain/passwordPolicy.js";
 import { newLoginProblem } from "../modules/auth/domain/loginPolicy.js";
 import { ValidationException } from "../exceptions/auth.exceptions.js";
 import {
@@ -21,6 +22,7 @@ export const MIN_LOGIN_LENGTH = 3;
 const isNonEmptyString = (val) =>
   typeof val === "string" && val.trim().length > 0;
 const isValidEmail = (val) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+// Лише для входу: старі паролі можуть бути коротшими за нинішні правила.
 const isValidPassword = (val) => typeof val === "string" && val.length >= 6;
 const isValidGender = (val) =>
   typeof val === "string" && GENDER_OPTIONS.includes(val);
@@ -37,9 +39,7 @@ export const validateLoginRequest = (body) => {
   if (errors.length) throw new ValidationException("Помилка валідації", errors);
 };
 
-// Максимальна довжина пароля нового акаунта: scrypt не залежить від
-// довжини, але розумна межа відсікає сміття й гігантські тіла запитів.
-export const MAX_PASSWORD_LENGTH = 128;
+export { MAX_PASSWORD_LENGTH };
 export const MAX_EMAIL_LENGTH = 255; // users.email VARCHAR(255)
 
 /**
@@ -57,8 +57,8 @@ export const validateNewAccountCredentials = ({ login, password }) => {
   else if (login.length > MAX_LOGIN_LENGTH)
     errors.push(`нікнейм має бути не довшим за ${MAX_LOGIN_LENGTH} символів`);
   else if (newLoginProblem(login)) errors.push(newLoginProblem(login));
-  if (password.length > MAX_PASSWORD_LENGTH)
-    errors.push(`пароль має бути не довшим за ${MAX_PASSWORD_LENGTH} символів`);
+  const weak = passwordProblem(password, login);
+  if (weak) errors.push(weak);
   if (errors.length) throw new ValidationException("Помилка валідації", errors);
 };
 
@@ -120,8 +120,7 @@ export const validateResetPasswordRequest = (body) => {
   const errors = [];
   if (!isNonEmptyString(body.verifiedToken))
     errors.push("verifiedToken обов'язковий");
-  if (!isValidPassword(body.password))
-    errors.push("пароль має містити щонайменше 6 символів");
+  if (passwordProblem(body.password)) errors.push(passwordProblem(body.password));
   if (!isNonEmptyString(body.confirmPassword))
     errors.push("підтвердження пароля обов'язкове");
   if (body.password !== body.confirmPassword)
@@ -132,8 +131,7 @@ export const validateResetPasswordRequest = (body) => {
 export const validateConfirmPasswordChangeRequest = (body) => {
   const errors = [];
   if (!isNonEmptyString(body.otpCode)) errors.push("otpCode обов'язковий");
-  if (!isValidPassword(body.password))
-    errors.push("пароль має містити щонайменше 6 символів");
+  if (passwordProblem(body.password)) errors.push(passwordProblem(body.password));
   if (!isNonEmptyString(body.confirmPassword))
     errors.push("підтвердження пароля обов'язкове");
   if (body.password !== body.confirmPassword)

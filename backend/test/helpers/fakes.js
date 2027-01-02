@@ -1,3 +1,4 @@
+import { createDeviceProvider } from "../../src/providers/device.provider.js";
 import { loginKey } from "../../src/modules/auth/domain/loginPolicy.js";
 import { createAuthFlowService } from "../../src/services/authFlow.service.js";
 
@@ -129,12 +130,13 @@ export const buildHarness = (overrides = {}) => {
 
   const log = { info() {}, warn() {}, error() {} };
 
-  const deps = { users, sessions, counters, passwords, tokens, captcha, config, log, ...overrides };
+  const devices = createDeviceProvider("test-device-secret");
+  const deps = { users, sessions, counters, passwords, tokens, captcha, devices, config, log, ...overrides };
   const service = createAuthFlowService(deps);
   return { service, state, deps, captcha };
 };
 
-export const seedUser = async (h, login = "alice", password = "secret1") => {
+export const seedUser = async (h, login = "alice", password = "secret-pass-1") => {
   const hash = await h.deps.passwords.hash(password);
   const user = {
     id: h.state.nextId++,

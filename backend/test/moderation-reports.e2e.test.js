@@ -35,7 +35,7 @@ const join = async (login) => {
   const cookies = (r) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
   const post = (url, body, headers) =>
     fetch(BASE + url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
-  const started = await post("/api/auth/login", { login, password: "secret1" });
+  const started = await post("/api/auth/login", { login, password: "secret-pass-1" });
   const done = await post("/api/auth/register", { noEmail: true }, { cookie: cookies(started) });
   const token = (await done.json()).accessToken;
   const socket = connectClient(BASE, { auth: { token }, transports: ["websocket"] });
