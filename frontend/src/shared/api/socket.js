@@ -14,6 +14,10 @@ const socketUrl = import.meta.env.VITE_SOCKET_URL || undefined;
 // а не застарілий з моменту створення сокета.
 export const chatSocket = io(socketUrl, {
   autoConnect: false,
+  // WebSocket першим: з кількома інстансами long-polling потребував би
+  // "липкого" балансування. Polling лишається запасним варіантом.
+  transports: ["websocket", "polling"],
+  tryAllTransports: true,
   withCredentials: true,
   auth: (cb) => cb({ token: AuthSession.getAccessToken() }),
 });

@@ -6,6 +6,19 @@ import { apiClient } from "@shared/api/axios.js";
 // Зберігається Promise, а не готовий URL, щоб два швидкі кліки не
 // породили два паралельні запити.
 const cache = new Map();
+const CACHE_LIMIT = 50;
+
+const release = (request) => request.then((url) => URL.revokeObjectURL(url)).catch(() => {});
+
+// Map пам'ятає порядок вставки: перший ключ — давно не відкривали.
+function touch(id, request) {
+  cache.delete(id);
+  cache.set(id, request);
+  if (cache.size <= CACHE_LIMIT) return;
+  const [oldest, stale] = cache.entries().next().value;
+  cache.delete(oldest);
+  release(stale);
+}
 
 /**
  * fetchImageUrl — завантажує зображення з бекенда (Authorization
@@ -25,9 +38,12 @@ export function fetchImageUrl(id) {
         cache.delete(id);
         throw error;
       });
-    cache.set(id, request);
+    touch(id, request);
+    return request;
   }
-  return cache.get(id);
+  const request = cache.get(id);
+  touch(id, request);
+  return request;
 }
 
 /** clearImageCache — викликати при виході з акаунта (чужі картинки не лишаються в пам'яті). */

@@ -33,7 +33,7 @@ const toMember = (io, socket) => {
     profile: { id: userId, login, gender, color, status },
     enter: (room) => socket.join(room),
     leave: (room) => socket.leave(room),
-    roomUsersChanged: (room) => broadcastRoomUsers(io, room),
+    roomUsersChanged: (room) => broadcastRoomUsers(io, room, userId),
     roomsChanged: () => broadcastRoomsState(io),
   };
 };
@@ -173,7 +173,7 @@ export function registerChatSocket(io, socket) {
 
       const room = await RoomPresence.getSocketRoom(socket.id);
       if (room && (await RoomPresence.updateStatus(room, socket.id, status))) {
-        await broadcastRoomUsers(io, room);
+        await broadcastRoomUsers(io, room, socket.data.userId);
       }
 
       respond({ success: true, status });
@@ -275,7 +275,7 @@ export function registerChatSocket(io, socket) {
       if (!room) return;
 
       await RoomPresence.leave(room, socket.id);
-      await broadcastRoomUsers(io, room);
+      await broadcastRoomUsers(io, room, socket.data.userId);
       await broadcastRoomsState(io);
 
       // Сокет витіснено новою сесією того самого акаунта (див.

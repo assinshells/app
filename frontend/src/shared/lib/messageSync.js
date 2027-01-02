@@ -43,3 +43,24 @@ export function createOutbox() {
     },
   };
 }
+
+/** Різниця складу кімнати поверх поточного списку. Повторне застосування безпечне. */
+export function applyUserDelta(users, { upsert = [], remove = [] }) {
+  const changed = new Map(upsert.map((user) => [user.id, user]));
+  const gone = new Set(remove);
+  const next = users
+    .filter((user) => !gone.has(user.id))
+    .map((user) => {
+      const fresh = changed.get(user.id);
+      changed.delete(user.id);
+      return fresh ?? user;
+    });
+  return [...next, ...changed.values()];
+}
+
+export const FEED_LIMIT = 1000;
+const FEED_KEEP = 800;
+
+/** Довга вкладка не накопичує стрічку без меж; старе можна догрузити знову. */
+export const trimFeed = (messages) =>
+  messages.length > FEED_LIMIT ? messages.slice(-FEED_KEEP) : messages;

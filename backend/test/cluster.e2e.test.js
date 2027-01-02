@@ -171,3 +171,38 @@ test("два інстанси: автоміграція, /ready, спільни�
   const joinC = await emitAck(c, "room:join", ROOM);
   assert.deepEqual(joinC.users.map((u) => u.login), ["bob"], "після зупинки інстансу 2 в кімнаті лишився лише новий bob");
 });
+
+test("склад кімнати між інстансами: спершу знімок, далі лише різниця", { skip, timeout: 60_000 }, async () => {
+  const [p1, p2] = [await freePort(), await freePort()];
+  const url = db.pool.options.connectionString;
+  const [s1, s2] = await Promise.all([startServer(p1, url), startServer(p2, url)]);
+  const ids = [];
+  for (const login of ["delta_a", "delta_b", "delta_c"]) {
+    const { rows } = await db.pool.query(
+      "INSERT INTO users (login, password_hash, gender) VALUES ($1, 'x', 'male') RETURNING id",
+      [login],
+    );
+    ids.push(rows[0].id);
+  }
+  const room = "odesa";
+  const a = await connect(s1, ids[0]);
+  await emitAck(a, "room:join", room);
+  await sleep(700);
+  const full = [];
+  a.on("room:users", (payload) => full.push(payload));
+
+  // входи на обох інстансах: на кожному перша розсилка кімнати — повна, далі різниця
+  const b = await connect(s2, ids[1]);
+  await emitAck(b, "room:join", room);
+  await sleep(700);
+  const joined = waitFor(a, "room:users:delta", (d) => d.upsert.some((u) => u.login === "delta_c"));
+  const c = await connect(s2, ids[2]);
+  await emitAck(c, "room:join", room);
+  const delta = await joined;
+  assert.deepEqual([delta.upsert.map((u) => u.login), delta.remove, delta.count], [["delta_c"], [], 3]);
+
+  const left = waitFor(a, "room:users:delta", (d) => d.remove.includes(ids[2]));
+  c.close();
+  assert.equal((await left).count, 2);
+  assert.ok(full.length <= 1, `повних знімків: ${full.length}`);
+});

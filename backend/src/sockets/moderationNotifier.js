@@ -15,7 +15,7 @@ async function evict(io, userId, locks) {
     if (!room || !lockFor(locks, room)) continue;
     s.leave(room);
     await RoomPresence.leave(room, s.id);
-    await broadcastRoomUsers(io, room);
+    await broadcastRoomUsers(io, room, userId);
   }
   await broadcastRoomsState(io);
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatSocket } from "@shared/api/socket.js";
 import { emitSend } from "@shared/api/emitSend.js";
-import { mergeHistory } from "@shared/lib/messageSync.js";
+import { applyUserDelta, mergeHistory, trimFeed } from "@shared/lib/messageSync.js";
 import { DEFAULT_ROOM } from "@features/chat/constants/rooms.constants.js";
 import { useModerationStore } from "@features/moderation/model/useModerationStore.js";
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
@@ -14,6 +14,7 @@ const ROOM_JOIN = "room:join";
 const ROOM_HISTORY = "room:history";
 const HISTORY_PAGE = 50; // як CHAT_LIMITS.HISTORY_DEFAULT_LIMIT на сервері
 const ROOM_USERS = "room:users";
+const ROOM_USERS_DELTA = "room:users:delta";
 const ROOMS_STATE = "rooms:state";
 const SYSTEM_EVENT = "system:event";
 const SESSION_REPLACED = "session:replaced";
@@ -46,6 +47,8 @@ export function useChatSocket({ enabled, initialRoom }) {
   const activeRoomRef = useRef(startRoom);
   // Кімната, чия історія вже на екрані (null — ще завантажується).
   const loadedRoomRef = useRef(null);
+  // Зміни складу, що прийшли, поки чекаємо знімок від room:join.
+  const pendingDeltasRef = useRef([]);
 
   const [messages, setMessages] = useState([]);
   const [connected, setConnected] = useState(chatSocket.connected);
@@ -85,7 +88,9 @@ export function useChatSocket({ enabled, initialRoom }) {
         mergeHistory(prev, result.messages ?? [], { room: result.room, keepSystem }),
       );
       setOlderExhausted((result.messages?.length ?? 0) < HISTORY_PAGE);
-      setRoomUsers(result.users ?? []);
+      setRoomUsers(pendingDeltasRef.current
+        .filter((delta) => delta.room === result.room)
+        .reduce(applyUserDelta, result.users ?? []));
       setRoomCounts((prev) => ({ ...prev, [result.room]: result.count }));
       setJoinError(null);
     } else {
@@ -104,6 +109,7 @@ export function useChatSocket({ enabled, initialRoom }) {
       // presence на сервері прив'язаний до socket.id, тому після
       // (пере)підключення потрібен новий join.
       const room = activeRoomRef.current;
+      pendingDeltasRef.current = [];
       chatSocket.emit(ROOM_JOIN, { room }, (result) => {
         // Поки чекали, користувач міг перейти в іншу кімнату.
         if (room === activeRoomRef.current) applyJoinOutcome(result);
@@ -129,15 +135,30 @@ export function useChatSocket({ enabled, initialRoom }) {
       if (message.room && message.room !== activeRoomRef.current) return;
       setMessages((prev) => {
         if (prev.some((m) => m.id === message.id)) return prev;
-        return [...prev, message];
+        return appendLive(prev, message);
       });
+    };
+
+    const appendLive = (prev, message) => {
+      const next = trimFeed([...prev, message]);
+      // Обрізали старе — його знову можна догрузити.
+      if (next.length <= prev.length) setOlderExhausted(false);
+      return next;
     };
 
     const handleSystemEvent = (message) => {
       setMessages((prev) => {
         if (prev.some((m) => m.id === message.id)) return prev;
-        return [...prev, message];
+        return appendLive(prev, message);
       });
+    };
+
+    const handleRoomUsersDelta = (payload) => {
+      setRoomCounts((prev) => ({ ...prev, [payload.room]: payload.count }));
+      if (payload.room !== activeRoomRef.current) return;
+      pendingDeltasRef.current.push(payload);
+      if (pendingDeltasRef.current.length > 100) pendingDeltasRef.current.shift();
+      setRoomUsers((prev) => applyUserDelta(prev, payload));
     };
 
     const handleRoomUsers = (payload) => {
@@ -162,6 +183,7 @@ export function useChatSocket({ enabled, initialRoom }) {
       setActiveRoom("bespredel");
       loadedRoomRef.current = null;
       setMessages([]);
+      pendingDeltasRef.current = [];
       chatSocket.emit(ROOM_JOIN, { room: "bespredel" }, applyJoinOutcome);
     };
     const handleRole = ({ role }) => useCurrentUserStore.setState({ role });
@@ -175,6 +197,7 @@ export function useChatSocket({ enabled, initialRoom }) {
     chatSocket.on("message:deleted", handleMessageDeleted);
     chatSocket.on(SYSTEM_EVENT, handleSystemEvent);
     chatSocket.on(ROOM_USERS, handleRoomUsers);
+    chatSocket.on(ROOM_USERS_DELTA, handleRoomUsersDelta);
     chatSocket.on(ROOMS_STATE, handleRoomsState);
 
     chatSocket.connect();
@@ -189,6 +212,7 @@ export function useChatSocket({ enabled, initialRoom }) {
       chatSocket.off("message:deleted", handleMessageDeleted);
       chatSocket.off(SYSTEM_EVENT, handleSystemEvent);
       chatSocket.off(ROOM_USERS, handleRoomUsers);
+      chatSocket.off(ROOM_USERS_DELTA, handleRoomUsersDelta);
       chatSocket.off(ROOMS_STATE, handleRoomsState);
       chatSocket.disconnect();
     };
@@ -208,6 +232,7 @@ export function useChatSocket({ enabled, initialRoom }) {
 
       if (!chatSocket.connected) return;
 
+      pendingDeltasRef.current = [];
       chatSocket.emit(ROOM_JOIN, { room }, (result) => {
         // Користувач міг встигнути перемкнутися на іншу кімнату, поки
         // йшов цей запит — застосовуємо відповідь лише якщо вона все

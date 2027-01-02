@@ -8,14 +8,16 @@ import { redisClient } from "../config/redis.js";
 /**
  * Розсилки складу кімнат.
  *
- * Кожна розсилка — повний знімок для всіх отримувачів, тому без об'єднання
- * N одночасних входів дають порядку N² повідомлень. Інстанс шле не частіше
- * разу на BROADCAST_INTERVAL_MS на кімнату (і окремо на список кімнат).
+ * Повний список на кожну зміну — це квадратичний трафік, тому зазвичай
+ * іде лише різниця (room:users:delta), прочитана з актуального стану. Раз на
+ * FULL_SNAPSHOT_MS замість неї йде повний знімок — він виправляє можливі
+ * розбіжності. Інстанс шле не частіше разу на BROADCAST_INTERVAL_MS на кімнату.
  *
  * Функції НІКОЛИ не відхиляють проміс: їх часто викликають без await, а
  * необроблене відхилення веде до shutdown процесу (див. server.js).
  */
 export const BROADCAST_INTERVAL_MS = 500;
+export const FULL_SNAPSHOT_MS = 30_000;
 
 const pending = new WeakMap(); // io -> Map(ключ -> trigger)
 
@@ -34,11 +36,49 @@ function coalesced(io, key, send) {
   return triggers.get(key)();
 }
 
-export const broadcastRoomUsers = (io, room) =>
-  coalesced(io, `room:${room}`, async () => {
-    const users = await RoomPresence.listUsers(room);
-    io.to(room).emit(SOCKET_EVENTS.ROOM_USERS, { room, users, count: users.length });
+const roomStates = new WeakMap(); // io -> Map(room -> { changed, full, fullAt })
+
+function roomState(io, room) {
+  if (!roomStates.has(io)) roomStates.set(io, new Map());
+  const rooms = roomStates.get(io);
+  if (!rooms.has(room)) rooms.set(room, { changed: new Set(), full: false, fullAt: 0 });
+  return rooms.get(room);
+}
+
+/** userId — хто змінився (увійшов, вийшов, змінив статус); без нього — повний знімок. */
+export const broadcastRoomUsers = (io, room, userId) => {
+  const state = roomState(io, room);
+  if (userId === undefined) state.full = true;
+  else state.changed.add(Number(userId));
+
+  return coalesced(io, `room:${room}`, async () => {
+    const changed = [...state.changed];
+    const full = state.full || Date.now() - state.fullAt >= FULL_SNAPSHOT_MS;
+    state.changed.clear();
+    state.full = false;
+
+    let users;
+    try {
+      users = await RoomPresence.listUsers(room);
+    } catch (err) {
+      state.full = true; // зміни не губимо: наступна розсилка буде повною
+      throw err;
+    }
+
+    if (full) {
+      state.fullAt = Date.now();
+      io.to(room).emit(SOCKET_EVENTS.ROOM_USERS, { room, users, count: users.length });
+      return;
+    }
+    const present = new Map(users.map((user) => [user.id, user]));
+    io.to(room).emit(SOCKET_EVENTS.ROOM_USERS_DELTA, {
+      room,
+      upsert: changed.filter((id) => present.has(id)).map((id) => present.get(id)),
+      remove: changed.filter((id) => !present.has(id)),
+      count: users.length,
+    });
   });
+};
 
 export const broadcastRoomsState = (io) =>
   coalesced(io, "rooms", async () => {

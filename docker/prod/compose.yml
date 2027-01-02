@@ -80,7 +80,8 @@ services:
     build:
       context: ../../backend
       dockerfile: Dockerfile
-    container_name: dump-backend
+    # Без container_name: інакше не запустити кілька копій
+    # (docker compose up -d --scale backend=2).
     restart: unless-stopped
     env_file:
       - path: ../../backend/.env
