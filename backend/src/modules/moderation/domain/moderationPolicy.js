@@ -10,3 +10,6 @@ export const canSetRole = (actor, target, next) =>
   ["user", "moderator", "admin"].includes(next) &&
   canPermaBan(actor, target) &&
   rank(actor) > rank(next);
+
+export const isStaff = (role) => (RANK[role] ?? 0) >= RANK.moderator;
+export const isAdmin = (role) => (RANK[role] ?? 0) >= RANK.admin;

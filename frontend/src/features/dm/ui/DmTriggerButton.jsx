@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Plus } from "lucide-react";
 
+import { useReportStore } from "@features/moderation/model/useReportStore.js";
 import { ModerationMenuItems } from "@features/moderation/ui/ModerationMenuItems.jsx";
 import { useDmStore } from "@features/dm/model/useDmStore.js";
 import { useBlockStore } from "@features/block/model/useBlockStore.js";
@@ -163,6 +164,17 @@ export function DmTriggerButton({
         >
           {isBlocked ? "Розблокувати" : "Заблокувати"}
         </a>
+        <button
+          type="button"
+          className="dropdown-item"
+          onClick={(e) => {
+            e.stopPropagation();
+            useReportStore.getState().open({ type: "profile", login, label: `Профіль ${login}` });
+            finish();
+          }}
+        >
+          Поскаржитися
+        </button>
         <ModerationMenuItems login={login} onDone={finish} />
 
       </div>

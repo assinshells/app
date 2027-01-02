@@ -8,6 +8,8 @@ import { env } from "./config/env.js";
 import authRoutes from "./routes/auth.routes.js";
 import messageRoutes from "./routes/message.routes.js";
 import imageRoutes from "./routes/image.routes.js";
+import reportRoutes from "./routes/report.routes.js";
+import moderationRoutes from "./routes/moderation.routes.js";
 import galleryRoutes from "./routes/gallery.routes.js";
 import { pool } from "./config/database.js";
 import { redisClient } from "./config/redis.js";
@@ -73,6 +75,8 @@ app.get("/ready", async (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/images", imageRoutes);
+app.use("/api/reports", reportRoutes);
+app.use("/api/moderation", moderationRoutes);
 
 app.use(notFoundHandler);
 app.use(globalExceptionHandler);

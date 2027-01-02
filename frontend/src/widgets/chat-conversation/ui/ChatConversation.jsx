@@ -9,6 +9,7 @@ import { getSystemVerb, groupByGender, hasRoomLink } from "@shared/lib/systemMes
 import { ROOMS_BY_ID } from "@features/chat/constants/rooms.constants.js";
 import { AppScrollbar } from "@shared/ui/scrollbar";
 import { SmileyText, limitSmileys } from "@shared/ui/smileys";
+import { MessageActions } from "@features/moderation/ui/MessageActions.jsx";
 import { ChatImageButton } from "@shared/ui/image-viewer";
 import { useKeepScrollOnPrepend } from "@shared/lib/useKeepScrollOnPrepend.js";
 
@@ -472,6 +473,8 @@ export function ChatConversation({
                       </>
                     )}
 
+                    {message.deleted && <span className="message-deleted">повідомлення видалено</span>}
+
                     <span
                       className="message-text"
                       style={{
@@ -498,6 +501,7 @@ export function ChatConversation({
                         <ChatImageButton imageId={message.image.id} />
                       </>
                     )}
+                    <MessageActions message={message} author={message.author} kind="message" />
                   </div>
 
                 </div>

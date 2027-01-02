@@ -221,4 +221,6 @@ export const SOCKET_EVENTS = Object.freeze({
   SESSION_EXPIRING: "session:expiring",
   SESSION_EXPIRED: "session:expired",
   SESSION_REAUTH: "session:reauth",
+  MESSAGE_DELETED: "message:deleted",
+  DM_MESSAGE_DELETED: "dm:message-deleted",
 });

@@ -1,6 +1,7 @@
-import { useEffect } from "react";
-import { Images, MessageCircle, MessagesSquare, Power, Settings } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Images, MessageCircle, MessagesSquare, Power, Settings, ShieldAlert } from "lucide-react";
 
+import { ModerationQueue } from "@features/moderation/ui/ModerationQueue.jsx";
 import { useDmStore } from "@features/dm";
 import brandImage from "@shared/assets/logo/dump-icon.png";
 import { APP_NAME } from "@shared/constants/auth.constants.js";
@@ -15,6 +16,8 @@ import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
  */
 export function AppRail({ logoutModalId, online }) {
   const canReview = useCurrentUserStore((state) => state.canReviewPhotos);
+  const isAdmin = useCurrentUserStore((state) => ["admin", "superadmin"].includes(state.role));
+  const [queueOpen, setQueueOpen] = useState(false);
   const pending = useGalleryReviewStore((state) => state.pendingCount);
   const refreshPending = useGalleryReviewStore((state) => state.refresh);
   const tab = useSidebarStore((state) => state.tab);
@@ -75,7 +78,20 @@ export function AppRail({ logoutModalId, online }) {
             )}
           </button>
         ))}
+        {isAdmin && (
+          <button
+            type="button"
+            className="app-rail-btn"
+            title="Модерація"
+            aria-label="Модерація"
+            aria-haspopup="dialog"
+            onClick={() => setQueueOpen(true)}
+          >
+            <ShieldAlert size={22} />
+          </button>
+        )}
       </nav>
+      {isAdmin && queueOpen && <ModerationQueue onClose={() => setQueueOpen(false)} />}
 
       <button
         type="button"

@@ -19,7 +19,7 @@ const validRefs = (idsParam, roomParam) => `
 `;
 
 const SELECT_WITH_AUTHOR = `
-  SELECT m.id, m.text, m.created_at, m.author_id, m.room, m.image_id,
+  SELECT m.id, m.text, m.created_at, m.author_id, m.room, m.image_id, m.deleted_at,
          u.login AS author_login, u.color AS author_color,
          u.bot_key AS author_bot, u.text_bold AS author_bold, u.text_italic AS author_italic,
          ${REFS_JSON}

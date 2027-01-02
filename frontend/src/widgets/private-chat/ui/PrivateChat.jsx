@@ -1,3 +1,4 @@
+import { MessageActions } from "@features/moderation/ui/MessageActions.jsx";
 import { SmileyText } from "@shared/ui/smileys";
 import { useEffect, useRef } from "react";
 import { Ban } from "lucide-react";
@@ -97,6 +98,8 @@ export function PrivateChat({ login }) {
                     </span>
                   )}
                   {message.image && <ChatImageButton imageId={message.image.id} />}
+                  {message.deleted && <span className="message-deleted">повідомлення видалено</span>}
+                  <MessageActions message={message} author={message.sender} kind="dm" />
                 </div>
               ))
             )}

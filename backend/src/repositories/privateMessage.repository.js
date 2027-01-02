@@ -1,7 +1,7 @@
 import { pool } from "../config/database.js";
 
 const SELECT_WITH_PARTIES = `
-  SELECT pm.id, pm.text, pm.created_at, pm.sender_id, pm.recipient_id, pm.image_id,
+  SELECT pm.id, pm.text, pm.created_at, pm.sender_id, pm.recipient_id, pm.image_id, pm.deleted_at,
          s.login AS sender_login, s.color AS sender_color,
          r.login AS recipient_login
   FROM private_messages pm
@@ -99,13 +99,13 @@ export const PrivateMessageRepository = {
          c.peer_id AS other_user_id,
          u.login AS other_login,
          u.color AS other_color,
-         pm.text AS last_text,
-         (pm.image_id IS NOT NULL) AS has_image,
+         CASE WHEN pm.deleted_at IS NULL THEN pm.text ELSE 'Повідомлення видалено' END AS last_text,
+         (pm.image_id IS NOT NULL AND pm.deleted_at IS NULL) AS has_image,
          pm.created_at AS last_at,
          (pm.sender_id = $1) AS is_own,
          (SELECT COUNT(*)::int FROM private_messages pm2
            WHERE pm2.recipient_id = $1 AND pm2.sender_id = c.peer_id
-             AND pm2.read_at IS NULL AND pm2.id > c.cleared_id) AS unread_count
+             AND pm2.read_at IS NULL AND pm2.deleted_at IS NULL AND pm2.id > c.cleared_id) AS unread_count
        FROM latest_ids c
        JOIN private_messages pm ON pm.id = c.last_id
        JOIN users u ON u.id = c.peer_id)

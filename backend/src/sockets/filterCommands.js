@@ -1,5 +1,6 @@
 // Команди адміна в чаті. У стрічку не публікуються, відповідь бачить лише автор.
 import { ToxicityRepository } from "../repositories/toxicity.repository.js";
+import { ModActionRepository } from "../repositories/modAction.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { Toxicity } from "../services/toxicity.js";
 import { ModBot } from "../services/modBot.service.js";
@@ -79,6 +80,9 @@ export async function handleFilterCommand(socket, { room, text }) {
     reply((await ModBot.rename(name)) ? `Тепер смотрящий — ${name}.` : "Це ім'я вже зайняте.");
   } else {
     reply(HELP);
+  }
+  if (["додати", "виняток", "прибрати", "кімната", "бот"].includes(action)) {
+    await ModActionRepository.add({ actorId: actor.id, action: "filter", details: { command: text.trim(), room } });
   }
   Toxicity.invalidate();
   return true;

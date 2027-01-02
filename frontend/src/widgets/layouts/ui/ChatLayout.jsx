@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppRail } from "@widgets/app-rail";
 import { ChatConversation } from "@widgets/chat-conversation";
 import { ChatComposer } from "@widgets/chat-composer";
+import { ReportDialog } from "@features/moderation/ui/ReportDialog.jsx";
 import { LogoutConfirmModal } from "@features/auth/logout/ui/LogoutConfirmModal.jsx";
 import { SidePanel } from "@widgets/side-panel";
 import { ChatSidebar, PrivateChatView, PrivateEmptyView, SectionView } from "@widgets/chat-sidebar";
@@ -397,6 +398,7 @@ export function ChatLayout({ login, initialRoom, onLogout }) {
 
       <LogoutConfirmModal modalId={LOGOUT_MODAL_ID} onConfirm={onLogout} />
       <BlockConfirmModal onBlocked={handleRemoveNickname} />
+      <ReportDialog />
     </div>
   );
 }

@@ -488,3 +488,23 @@ chatSocket.__dmClearedHandler = (payload) => {
   useDmStore.getState()._handleCleared(payload);
 };
 chatSocket.on(DM_CLEARED, chatSocket.__dmClearedHandler);
+
+const handleDmMessageDeleted = ({ id, login }) =>
+  useDmStore.setState((state) => {
+    const convo = state.conversations[login];
+    if (!convo) return state;
+    const messages = convo.messages.map((m) =>
+      m.id === id ? { ...m, deleted: true, text: "", image: null } : m,
+    );
+    const removed = convo.messages.find((m) => m.id === id);
+    const lastMessage =
+      removed && convo.lastMessage?.timestamp === removed.timestamp
+        ? { ...convo.lastMessage, text: "Повідомлення видалено", hasImage: false }
+        : convo.lastMessage;
+    return {
+      conversations: { ...state.conversations, [login]: { ...convo, messages, lastMessage } },
+    };
+  });
+chatSocket.off("dm:message-deleted", chatSocket.__dmDeletedHandler);
+chatSocket.__dmDeletedHandler = handleDmMessageDeleted;
+chatSocket.on("dm:message-deleted", chatSocket.__dmDeletedHandler);

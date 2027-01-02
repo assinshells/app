@@ -1,4 +1,6 @@
 import { GalleryRepository } from "../repositories/gallery.repository.js";
+import { ModActionRepository } from "../repositories/modAction.repository.js";
+import { ReportRepository } from "../repositories/report.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { ImageProvider } from "../providers/image.provider.js";
 import { ImageProcessor } from "../providers/imageProcessor.js";
@@ -145,6 +147,7 @@ export const GalleryService = {
     if (!changed && !(await GalleryRepository.findMeta(id))) {
       throw new GalleryPhotoNotFoundException();
     }
+    if (changed) await ModActionRepository.add({ actorId: userId, action: "photo:approve", details: { photoId: String(id) } });
   },
 
   /** Видалення з БД: власник — своє, reviewer — будь-яке. */
@@ -159,5 +162,11 @@ export const GalleryService = {
       throw new GalleryPhotoNotFoundException();
     }
     await GalleryRepository.deleteById(id);
+    if (!isOwner) {
+      await ModActionRepository.add({
+        actorId: userId, action: "photo:delete", targetUserId: meta.owner_id, details: { photoId: String(id) },
+      });
+      await ReportRepository.closeByTarget("photo", id, userId);
+    }
   },
 };

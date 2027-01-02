@@ -1,0 +1,9 @@
+.message-actions { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; opacity: 0; }
+.message:hover .message-actions, .private-chat-message:hover .message-actions, .message-actions:focus-within { opacity: 1; }
+@media (hover: none) { .message-actions { opacity: 0.5; } }
+.message-actions button { border: 0; background: none; color: inherit; padding: 2px; cursor: pointer; font-size: 12px; }
+.message-deleted { font-style: italic; opacity: 0.6; }
+.mod-queue-body { max-height: 60vh; overflow-y: auto; }
+.mod-queue-item { border-bottom: 1px solid rgba(128, 128, 128, 0.3); padding: 8px 0; overflow-wrap: anywhere; }
+.mod-queue-item img { display: block; max-width: 100%; max-height: 240px; margin: 6px 0; }
+.mod-queue-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

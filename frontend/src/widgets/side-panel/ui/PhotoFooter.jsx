@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { MessageSquare, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Flag, MessageSquare, ThumbsDown, ThumbsUp } from "lucide-react";
 
 import { reactToPhoto } from "@shared/api/gallery.api.js";
+import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
+import { useReportStore } from "@features/moderation/model/useReportStore.js";
 
 /**
  * PhotoFooter — під фото: нік зліва, справа лайк/дизлайк (повторний клік
@@ -9,6 +11,8 @@ import { reactToPhoto } from "@shared/api/gallery.api.js";
  */
 export function PhotoFooter({ photo, nick, onChange, onOpen }) {
   const [busy, setBusy] = useState(false);
+  const me = useCurrentUserStore((s) => s.login);
+  const report = useReportStore((s) => s.open);
 
   const react = async (value) => {
     if (busy) return;
@@ -48,6 +52,16 @@ export function PhotoFooter({ photo, nick, onChange, onOpen }) {
             <MessageSquare size={14} /> {photo.commentCount}
             {photo.unread > 0 && <b className="photo-stats-unread">+{photo.unread}</b>}
           </button>
+          {nick && nick !== me && (
+            <button
+              type="button"
+              title="Поскаржитися"
+              aria-label="Поскаржитися на фото"
+              onClick={() => report({ type: "photo", id: photo.id, label: `Фото користувача ${nick}` })}
+            >
+              <Flag size={14} />
+            </button>
+          )}
         </span>
       )}
     </div>

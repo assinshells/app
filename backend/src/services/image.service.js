@@ -22,7 +22,7 @@ export const ImageService = {
 
     if (image.scope === "dm") {
       const uid = Number(userId);
-      if (image.owner_id !== uid && image.recipient_id !== uid) {
+      if (image.dm_deleted || (image.owner_id !== uid && image.recipient_id !== uid)) {
         throw new ImageNotFoundException();
       }
       if (await PrivateMessageRepository.isImageHidden(id, uid)) throw new ImageNotFoundException();

@@ -14,9 +14,10 @@ export const toPrivateMessageDto = (row) => ({
   id: String(row.id),
   sender: row.sender_login ?? row.sender,
   recipient: row.recipient_login ?? row.recipient,
-  text: row.text,
+  text: row.deleted_at ? "" : row.text,
   timestamp: new Date(row.created_at).getTime(),
-  image: row.image_id ? { id: String(row.image_id) } : null,
+  image: row.image_id && !row.deleted_at ? { id: String(row.image_id) } : null,
+  ...(row.deleted_at ? { deleted: true } : null),
   color: row.sender_color ?? row.color ?? DEFAULT_COLOR,
 });
 

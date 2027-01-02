@@ -19,7 +19,10 @@ import { QUIZ_BOT_LOGIN } from "../constants/quiz.constants.js";
  * @property {boolean} italic - курсивний текст автора (users.text_italic)
  */
 
-export const toMessageDto = (row) => ({
+const hideDeleted = (row, dto) =>
+  row.deleted_at ? { ...dto, text: "", image: null, refs: [], deleted: true } : dto;
+
+export const toMessageDto = (row) => hideDeleted(row, {
   id: String(row.id),
   author: row.author_login ?? row.author,
   text: row.text,

@@ -114,6 +114,11 @@ export function useChatSocket({ enabled, initialRoom }) {
 
     // Сервер розриває це з'єднання — клієнт НЕ перепідключається сам
     // (io server disconnect), тож показуємо екран з кнопкою "Використати тут".
+    const handleMessageDeleted = ({ id }) =>
+      setMessages((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, deleted: true, text: "", image: null, refs: [] } : m)),
+      );
+
     const handleSessionReplaced = () => {
       setSessionReplaced(true);
       setConnected(false);
@@ -167,6 +172,7 @@ export function useChatSocket({ enabled, initialRoom }) {
     chatSocket.on("disconnect", handleDisconnect);
     chatSocket.on(SESSION_REPLACED, handleSessionReplaced);
     chatSocket.on(MESSAGE_NEW, handleMessageNew);
+    chatSocket.on("message:deleted", handleMessageDeleted);
     chatSocket.on(SYSTEM_EVENT, handleSystemEvent);
     chatSocket.on(ROOM_USERS, handleRoomUsers);
     chatSocket.on(ROOMS_STATE, handleRoomsState);
@@ -180,6 +186,7 @@ export function useChatSocket({ enabled, initialRoom }) {
       chatSocket.off("disconnect", handleDisconnect);
       chatSocket.off(SESSION_REPLACED, handleSessionReplaced);
       chatSocket.off(MESSAGE_NEW, handleMessageNew);
+      chatSocket.off("message:deleted", handleMessageDeleted);
       chatSocket.off(SYSTEM_EVENT, handleSystemEvent);
       chatSocket.off(ROOM_USERS, handleRoomUsers);
       chatSocket.off(ROOMS_STATE, handleRoomsState);
