@@ -218,4 +218,7 @@ export const SOCKET_EVENTS = Object.freeze({
   SESSION_REPLACED: "session:replaced",
   // Пароль змінено — усі сесії акаунта відкликано.
   SESSION_REVOKED: "session:revoked",
+  SESSION_EXPIRING: "session:expiring",
+  SESSION_EXPIRED: "session:expired",
+  SESSION_REAUTH: "session:reauth",
 });

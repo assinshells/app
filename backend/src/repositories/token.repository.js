@@ -19,6 +19,17 @@ export const TokenRepository = {
     return redisClient.getDel(REDIS_KEYS.refreshToken(jti));
   },
 
+  /** Відкликана сесія (logout): діє на всі її access і refresh токени. */
+  async revokeSession(sid) {
+    await redisClient.set(`session_revoked:${sid}`, "1", {
+      EX: authConfig.jwt.refreshToken.ttlSeconds,
+    });
+  },
+
+  async isSessionRevoked(sid) {
+    return Boolean(sid) && (await redisClient.exists(`session_revoked:${sid}`)) === 1;
+  },
+
   async deleteRefreshToken(jti) {
     await redisClient.del(REDIS_KEYS.refreshToken(jti));
   },

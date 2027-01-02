@@ -61,7 +61,12 @@ export async function runMigrations(pool, { dir = DEFAULT_DIR } = {}) {
   const applied = [];
 
   try {
-    await client.query("SELECT pg_advisory_lock($1)", [ADVISORY_LOCK_KEY]);
+    // Опитування, а не pg_advisory_lock: інстанс, що висить у блокуючому
+    // запиті, тримає snapshot, на який чекає CREATE INDEX CONCURRENTLY
+    // першого, — і виходить deadlock.
+    while (!(await client.query("SELECT pg_try_advisory_lock($1) AS ok", [ADVISORY_LOCK_KEY])).rows[0].ok) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
 
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (

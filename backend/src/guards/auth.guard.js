@@ -1,3 +1,4 @@
+import { TokenRepository } from "../repositories/token.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { TokenProvider, isCurrentVersion } from "../providers/token.provider.js";
 import { AccessTokenInvalidException } from "../exceptions/auth.exceptions.js";
@@ -22,10 +23,15 @@ export const authGuard = async (req, _res, next) => {
 
   try {
     const user = await UserRepository.findById(payload.sub);
-    if (!user || !isCurrentVersion(payload, user)) {
+    if (
+      !user ||
+      !isCurrentVersion(payload, user) ||
+      (await TokenRepository.isSessionRevoked(payload.sid))
+    ) {
       return next(new AccessTokenInvalidException());
     }
     req.userId = payload.sub;
+    req.sessionId = payload.sid;
     next();
   } catch (err) {
     next(err);

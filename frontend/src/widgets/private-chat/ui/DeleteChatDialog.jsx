@@ -36,8 +36,8 @@ export function DeleteChatDialog({ login, onClose }) {
         <h3>Видалити чат з {login}?</h3>
         <p><strong>Видалити чат</strong>: переписка зникне лише у вас. Співрозмовник її бачитиме.</p>
         <p>
-          <strong>Видалити й заблокувати</strong>: переписка зникне у вас обох (копія зберігається на сервері), а {login} не зможе
-          писати вам, коментувати ваші фото й реагувати на них. Повернути її в чат не можна.
+          <strong>Видалити й заблокувати</strong>: переписка зникне лише у вас, а {login} не зможе
+          писати вам, коментувати ваші фото й реагувати на них.
         </p>
         {error && <div className="alert alert-danger py-2" role="alert">{error}</div>}
         <button type="button" className="btn btn-outline-danger" disabled={busy} onClick={() => remove(false)}>

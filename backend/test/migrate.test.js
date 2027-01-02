@@ -13,12 +13,12 @@ test("baseline створює схему на порожній БД і фікс�
   const db = await createTempDatabase();
   try {
     const first = await runMigrations(db.pool);
-    assert.deepEqual(first.applied, ["0000_baseline", "0001_message_refs", "0002_user_token_version", "0003_remove_moderation", "0004_room_bans", "0005_toxicity", "0006_message_image_index", "0007_login_key", "0008_image_retention", "0009_gallery_social", "0010_private_chat_state"]);
+    assert.deepEqual(first.applied, ["0000_baseline", "0001_message_refs", "0002_user_token_version", "0003_remove_moderation", "0004_room_bans", "0005_toxicity", "0006_message_image_index", "0007_login_key", "0008_image_retention", "0009_gallery_social", "0010_private_chat_state", "0011_dm_sender_index", "0012_dm_recipient_index"]);
     for (const t of ["users", "messages", "private_messages", "chat_images", "user_gallery_photos"]) {
       assert.equal(await tableExists(db.pool, t), true, t);
     }
     const second = await runMigrations(db.pool);
-    assert.deepEqual(second, { applied: [], skipped: 11 });
+    assert.deepEqual(second, { applied: [], skipped: 13 });
     for (const t of ["bans", "room_confinements", "moderator_rooms", "moderation_log"]) {
       assert.equal(await tableExists(db.pool, t), false, t);
     }
@@ -50,9 +50,9 @@ test("одночасний старт двох інстансів: міграц�
   const db = await createTempDatabase();
   try {
     const [a, b] = await Promise.all([runMigrations(db.pool), runMigrations(db.pool)]);
-    assert.equal(a.applied.length + b.applied.length, 11);
+    assert.equal(a.applied.length + b.applied.length, 13);
     const { rows } = await db.pool.query("SELECT count(*)::int AS n FROM schema_migrations");
-    assert.equal(rows[0].n, 11);
+    assert.equal(rows[0].n, 13);
   } finally {
     await db.drop();
   }

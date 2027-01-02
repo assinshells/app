@@ -12,15 +12,15 @@ import { authConfig } from "../config/auth.config.js";
  * було б анулювати до завершення терміну дії.
  */
 export const TokenProvider = {
-  signAccessToken(userId, ver = 0) {
-    return jwt.sign({ sub: userId, type: "access", ver }, authConfig.jwt.accessToken.secret, {
+  signAccessToken(userId, ver = 0, sid = crypto.randomUUID()) {
+    return jwt.sign({ sub: userId, type: "access", ver, sid }, authConfig.jwt.accessToken.secret, {
       expiresIn: authConfig.jwt.accessToken.expiresIn,
     });
   },
 
-  signRefreshToken(userId, ver = 0, jti = crypto.randomUUID()) {
+  signRefreshToken(userId, ver = 0, sid = crypto.randomUUID(), jti = crypto.randomUUID()) {
     const token = jwt.sign(
-      { sub: userId, type: "refresh", ver, jti },
+      { sub: userId, type: "refresh", ver, sid, jti },
       authConfig.jwt.refreshToken.secret,
       { expiresIn: authConfig.jwt.refreshToken.expiresIn },
     );

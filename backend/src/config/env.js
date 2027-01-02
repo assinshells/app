@@ -118,6 +118,9 @@ export const env = {
   // Без цього ліміту OTP (6 цифр) можна підібрати перебором у межах TTL,
   // оскільки express-rate-limit обмежує запити за IP, а не за кодом.
   otpMaxAttempts: Number(getEnv("OTP_MAX_ATTEMPTS", 5)),
+  // Ліміти на акаунт: новий код їх НЕ скидає (інакше підбір з багатьох IP).
+  otpMaxSendsPerHour: Number(getEnv("OTP_MAX_SENDS_PER_HOUR", 3)),
+  otpMaxChecksPerDay: Number(getEnv("OTP_MAX_CHECKS_PER_DAY", 10)),
   // SMTP для nodemailer (src/adapters/email.adapter.js). Якщо SMTP_HOST
   // не заданий — у development листи не надсилаються, а OTP пишеться в лог.
   smtp: {

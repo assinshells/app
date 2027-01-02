@@ -36,7 +36,7 @@ import {
   validateUpdateMaritalStatusRequest,
   validateProfileLoginParam,
 } from "../validators/auth.validator.js";
-import { revokeSockets } from "../sockets/revokeSessions.js";
+import { revokeSockets, revokeSessionSockets } from "../sockets/revokeSessions.js";
 import { CookieProvider } from "../providers/cookie.provider.js";
 import {
   HTTP_STATUS,
@@ -226,9 +226,13 @@ export const AuthController = {
       // Читаємо напряму з cookie (не через guard) — logout має
       // залишатися ідемпотентним навіть за відсутності cookie (сесія вже минула).
       const refreshToken = req.cookies?.[COOKIE_NAMES.refreshToken];
-      const result = await AuthService.logout({ refreshToken });
+      const { sessionIds } = await AuthService.logout({
+        refreshToken,
+        sessionId: req.sessionId,
+      });
+      for (const sid of sessionIds) revokeSessionSockets(req.app.get("io"), sid);
       CookieProvider.clearAuthCookies(res);
-      res.status(HTTP_STATUS.OK).json({ success: true, ...result });
+      res.status(HTTP_STATUS.OK).json({ success: true });
     } catch (err) {
       next(err);
     }

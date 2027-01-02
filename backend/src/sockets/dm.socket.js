@@ -93,7 +93,6 @@ export function registerDmSocket(io, socket) {
         mine.emit(SOCKET_EVENTS.BLOCK_UPDATED, { blocked: await BlockService.listBlocked({ blockerId: me }) });
         mine.emit(SOCKET_EVENTS.FRIEND_UPDATED, { friends: await FriendService.listFriends({ ownerId: me }) });
         const theirs = io.to(dmChannel(otherId));
-        theirs.emit(SOCKET_EVENTS.DM_CLEARED, { login: socket.data.login, removed: false });
         theirs.emit(SOCKET_EVENTS.DM_BLOCKED_CHANGED, { by: socket.data.login, blocked: true });
         theirs.emit(SOCKET_EVENTS.FRIEND_UPDATED, { friends: await FriendService.listFriends({ ownerId: otherId }) });
       }

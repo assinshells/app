@@ -16,6 +16,11 @@ export const OtpRepository = {
     return redisClient.get(REDIS_KEYS.otp(userId));
   },
 
+  /** Атомарно забирає код: з паралельних запитів виграє лише один. */
+  async takeOtp(userId) {
+    return redisClient.getDel(REDIS_KEYS.otp(userId));
+  },
+
   async deleteOtp(userId) {
     await redisClient.del(REDIS_KEYS.otp(userId));
   },
@@ -44,11 +49,7 @@ export const OtpRepository = {
     });
   },
 
-  async getVerifiedToken(token) {
-    return redisClient.get(REDIS_KEYS.otpVerified(token));
-  },
-
-  async deleteVerifiedToken(token) {
-    await redisClient.del(REDIS_KEYS.otpVerified(token));
+  async takeVerifiedToken(token) {
+    return redisClient.getDel(REDIS_KEYS.otpVerified(token));
   },
 };

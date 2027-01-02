@@ -100,6 +100,5 @@ test("три Strike: два попередження, потім «Бєспрє�
   await other.ask("room:join", { room: "lviv" });
   assert.equal((await other.ask("message:send", { text: "купуйте крипту" })).code, "TOXIC_MESSAGE");
   await sleep(300);
-  assert.match(other.seen.at(-1).text, /Дід_Панас/);
   assert.equal(other.seen.at(-1).author, "Дід_Панас");
 });

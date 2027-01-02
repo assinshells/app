@@ -24,6 +24,27 @@ chatSocket.on("session:revoked", () => {
   if (!AuthSession.isRotating()) window.location.reload();
 });
 
+// Access-токен сокета добігає кінця: оновлюємо без перепідключення.
+chatSocket.on("session:expiring", async () => {
+  try {
+    const token = await refreshAccessToken();
+    chatSocket.emit("session:reauth", { token });
+  } catch {
+    // Сервер сам розірве з'єднання (session:expired) — там і повторимо.
+  }
+});
+
+// Не встигли (сон пристрою, збій мережі): нова пара і нове підключення.
+chatSocket.on("session:expired", async () => {
+  try {
+    await refreshAccessToken();
+    chatSocket.connect();
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) window.location.reload();
+    else retryLater();
+  }
+});
+
 // Після відмови middleware socket.io-client сам НЕ повторює підключення
 // (socket.active === false) — робимо це тут.
 const RETRY_MS = 3000;

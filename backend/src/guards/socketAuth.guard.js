@@ -1,4 +1,5 @@
 import { TokenProvider, isCurrentVersion } from "../providers/token.provider.js";
+import { TokenRepository } from "../repositories/token.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import logger from "../config/logger.js";
 
@@ -25,10 +26,17 @@ export const socketAuthGuard = async (socket, next) => {
       return next(new Error("ACCESS_TOKEN_INVALID"));
     }
     const user = await UserRepository.findById(payload.sub);
-    if (!user || !isCurrentVersion(payload, user)) {
+    if (
+      !user ||
+      !isCurrentVersion(payload, user) ||
+      (await TokenRepository.isSessionRevoked(payload.sid))
+    ) {
       return next(new Error("ACCESS_TOKEN_INVALID"));
     }
 
+    socket.data.sessionId = payload.sid;
+    socket.data.tokenIssuedAt = payload.iat;
+    socket.data.tokenExpiresAt = payload.exp;
     socket.data.userId = user.id;
     socket.data.tokenVersion = user.token_version;
     socket.data.login = user.login;

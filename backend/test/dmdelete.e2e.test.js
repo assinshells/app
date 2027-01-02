@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { TEST_DATABASE_URL, skipPg, createTempDatabase } from "./helpers/infra.js";
 
-test("видалення чату: у себе та в обох із блокуванням", { skip: skipPg }, async () => {
+test("видалення чату: завжди лише у себе; блокування не стирає історію співрозмовника", { skip: skipPg }, async () => {
   const db = await createTempDatabase();
   const url = new URL(TEST_DATABASE_URL);
   url.pathname = `/${db.name}`;
@@ -31,8 +31,7 @@ test("видалення чату: у себе та в обох із блоку�
     await send(); // bob знову має що бачити
     await dm.deleteConversation({ userId: a, userLogin: "ann", otherLogin: "bob", block: true });
     assert.deepEqual([await total(), await list(a), await list(b)], [3, 0, 1]);
-    assert.deepEqual([await history(a, "bob"), await history(b, "ann")], [0, 0]);
-    assert.equal((await dm.listConversations({ userId: b }))[0].unreadCount, 0);
+    assert.deepEqual([await history(a, "bob"), await history(b, "ann")], [0, 1]);
     await assert.rejects(send());
     await dm.deleteConversation({ userId: b, userLogin: "bob", otherLogin: "ann", block: false });
     assert.equal(await list(b), 0);

@@ -78,54 +78,37 @@ export const PrivateMessageRepository = {
    */
   async findConversationsList(userId, limit = 50) {
     const { rows } = await pool.query(
-      `SELECT * FROM (
-       (SELECT DISTINCT ON (other_user_id)
-         other_user_id,
-         other_login,
-         other_color,
-         text AS last_text,
-         has_image,
-         created_at AS last_at,
-         is_own,
-         -- Скалярний корельований підзапит: рахує непрочитані САМЕ від
-         -- цього співрозмовника (recipient_id = я, sender_id = він,
-         -- read_at ще NULL). Виконується один раз на рядок ПІСЛЯ
-         -- DISTINCT ON (тобто рівно раз на діалог, не на кожне
-         -- повідомлення) — ціна прийнятна завдяки частковому індексу
-         -- idx_private_messages_unread.
-         (
-           SELECT COUNT(*)::int
-           FROM private_messages pm2
-           WHERE pm2.recipient_id = $1
-             AND pm2.sender_id = conversation.other_user_id
-             AND pm2.read_at IS NULL
-             AND pm2.id > COALESCE((SELECT cleared_id FROM private_chat_state
-                   WHERE user_id = $1 AND peer_id = pm2.sender_id), 0)
-         ) AS unread_count
-       FROM (
-         SELECT
-           CASE WHEN pm.sender_id = $1 THEN pm.recipient_id ELSE pm.sender_id END AS other_user_id,
-           CASE WHEN pm.sender_id = $1 THEN r.login ELSE s.login END AS other_login,
-           CASE WHEN pm.sender_id = $1 THEN r.color ELSE s.color END AS other_color,
-           pm.id,
-           pm.text,
-           (pm.image_id IS NOT NULL) AS has_image,
-           pm.created_at,
-           (pm.sender_id = $1) AS is_own
-         FROM private_messages pm
-         JOIN users s ON s.id = pm.sender_id
-         JOIN users r ON r.id = pm.recipient_id
-         WHERE (pm.sender_id = $1 OR pm.recipient_id = $1)
-           AND pm.id > COALESCE((SELECT st.cleared_id FROM private_chat_state st
-                 WHERE st.user_id = $1 AND st.peer_id =
-                   CASE WHEN pm.sender_id = $1 THEN pm.recipient_id ELSE pm.sender_id END), 0)
-       ) AS conversation
-       -- id DESC як вторинний тай-брейкер: created_at у повідомлень,
-       -- вставлених в одній транзакції/тій самій мілісекунді, може
-       -- збігтися (NOW() у Postgres фіксується один раз на транзакцію),
-       -- id AUTOINCREMENT гарантовано однозначний.
-       ORDER BY other_user_id, last_at DESC, id DESC
+      // Дві гілки замість "sender_id = $1 OR recipient_id = $1": кожна йде
+      // своїм індексом, а не читає всю таблицю.
+      `WITH mine AS (
+         SELECT recipient_id AS peer_id, MAX(id) AS last_id
+           FROM private_messages WHERE sender_id = $1 GROUP BY recipient_id
+         UNION ALL
+         SELECT sender_id, MAX(id)
+           FROM private_messages WHERE recipient_id = $1 GROUP BY sender_id
+       ), latest_ids AS (
+         SELECT m.peer_id, MAX(m.last_id) AS last_id,
+                COALESCE(MAX(st.cleared_id), 0) AS cleared_id
+           FROM mine m
+           LEFT JOIN private_chat_state st ON st.user_id = $1 AND st.peer_id = m.peer_id
+          GROUP BY m.peer_id
+         HAVING MAX(m.last_id) > COALESCE(MAX(st.cleared_id), 0)
        )
+       SELECT * FROM (
+       (SELECT
+         c.peer_id AS other_user_id,
+         u.login AS other_login,
+         u.color AS other_color,
+         pm.text AS last_text,
+         (pm.image_id IS NOT NULL) AS has_image,
+         pm.created_at AS last_at,
+         (pm.sender_id = $1) AS is_own,
+         (SELECT COUNT(*)::int FROM private_messages pm2
+           WHERE pm2.recipient_id = $1 AND pm2.sender_id = c.peer_id
+             AND pm2.read_at IS NULL AND pm2.id > c.cleared_id) AS unread_count
+       FROM latest_ids c
+       JOIN private_messages pm ON pm.id = c.last_id
+       JOIN users u ON u.id = c.peer_id)
        UNION ALL
        -- порожні чати, історію яких стер співрозмовник
        SELECT st.peer_id, u.login, u.color, NULL, FALSE, st.empty_since, FALSE, 0
@@ -156,27 +139,6 @@ export const PrivateMessageRepository = {
        ON CONFLICT (user_id, peer_id) DO UPDATE
        SET cleared_id = GREATEST(private_chat_state.cleared_id, EXCLUDED.cleared_id),
            empty_since = NULL`,
-      [userId, peerId],
-    );
-  },
-
-  /**
-   * hideForBoth — ховає історію пари в обох (на сервері вона зберігається);
-   * співрозмовнику лишає порожній чат, якщо йому було що бачити.
-   */
-  async hideForBoth(userId, peerId) {
-    await this.clearForUser(userId, peerId);
-    await pool.query(
-      `INSERT INTO private_chat_state (user_id, peer_id, cleared_id, empty_since)
-       SELECT $2, $1, MAX(id), NOW() FROM private_messages
-       WHERE LEAST(sender_id, recipient_id) = LEAST($1::int, $2::int)
-         AND GREATEST(sender_id, recipient_id) = GREATEST($1::int, $2::int)
-       HAVING COUNT(*) > 0
-       ON CONFLICT (user_id, peer_id) DO UPDATE
-       SET cleared_id = GREATEST(private_chat_state.cleared_id, EXCLUDED.cleared_id),
-           empty_since = CASE
-             WHEN EXCLUDED.cleared_id > private_chat_state.cleared_id
-               OR private_chat_state.empty_since IS NOT NULL THEN NOW() END`,
       [userId, peerId],
     );
   },

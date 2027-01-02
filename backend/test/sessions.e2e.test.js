@@ -49,6 +49,8 @@ before(async () => {
       PATH: process.env.PATH, NODE_ENV: "development", PORT: String(PORT),
       CLIENT_URL: "http://localhost:5173", DATABASE_URL: url.toString(), REDIS_URL: TEST_REDIS_URL,
       JWT_ACCESS_SECRET: "s-access", JWT_REFRESH_SECRET: "s-refresh", CAPTCHA_ENABLED: "false",
+      // Лічильники OTP за userId переживають тимчасову БД у спільному Redis.
+      OTP_MAX_SENDS_PER_HOUR: "1000",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

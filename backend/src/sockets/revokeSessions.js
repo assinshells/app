@@ -6,3 +6,12 @@ export function revokeSockets(io, userId) {
   io.to(dmChannel(userId)).emit(SOCKET_EVENTS.SESSION_REVOKED);
   io.in(dmChannel(userId)).disconnectSockets(true);
 }
+
+export const sessionChannel = (sid) => `sid:${sid}`;
+
+/** Вихід з акаунта: розриває сокети лише цієї сесії. */
+export function revokeSessionSockets(io, sid) {
+  if (!io || !sid) return;
+  io.to(sessionChannel(sid)).emit(SOCKET_EVENTS.SESSION_REVOKED);
+  io.in(sessionChannel(sid)).disconnectSockets(true);
+}

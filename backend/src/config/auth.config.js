@@ -24,6 +24,8 @@ export const authConfig = {
     verifiedTtlSeconds: env.otpVerifiedTtlSeconds,
     length: env.otpLength,
     maxAttempts: env.otpMaxAttempts,
+    maxSendsPerHour: env.otpMaxSendsPerHour,
+    maxChecksPerDay: env.otpMaxChecksPerDay,
   },
   registration: env.registration,
   loginGuard: env.loginGuard,

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { TokenProvider } from "../providers/token.provider.js";
 import { UserRepository } from "../repositories/user.repository.js";
 import { isCurrentVersion } from "../providers/token.provider.js";
@@ -11,9 +12,9 @@ export const TokenService = {
    * було відкликати. CSRF-токен видається разом із парою і ротується
    * синхронно з refresh-токеном (див. cookie.provider.js).
    */
-  async issueTokenPair(userId, tokenVersion = 0) {
-    const accessToken = TokenProvider.signAccessToken(userId, tokenVersion);
-    const { token: refreshToken, jti } = TokenProvider.signRefreshToken(userId, tokenVersion);
+  async issueTokenPair(userId, tokenVersion = 0, sid = crypto.randomUUID()) {
+    const accessToken = TokenProvider.signAccessToken(userId, tokenVersion, sid);
+    const { token: refreshToken, jti } = TokenProvider.signRefreshToken(userId, tokenVersion, sid);
     const csrfToken = TokenProvider.generateCsrfToken();
     await TokenRepository.saveRefreshToken(jti, userId);
     return { accessToken, refreshToken, csrfToken };
@@ -39,11 +40,14 @@ export const TokenService = {
       throw new RefreshTokenInvalidException();
     }
 
+    if (await TokenRepository.isSessionRevoked(payload.sid)) {
+      throw new RefreshTokenInvalidException();
+    }
     const user = await UserRepository.findById(payload.sub);
     if (!user || !isCurrentVersion(payload, user)) {
       throw new RefreshTokenInvalidException();
     }
-    return this.issueTokenPair(payload.sub, user.token_version);
+    return this.issueTokenPair(payload.sub, user.token_version, payload.sid);
   },
 
   /**
@@ -51,12 +55,17 @@ export const TokenService = {
    * вже недійсний/прострочений/відсутній — logout має бути ідемпотентним.
    */
   async revokeRefreshToken(refreshToken) {
-    if (!refreshToken) return;
+    if (!refreshToken) return null;
     try {
       const payload = TokenProvider.verifyRefreshToken(refreshToken);
       await TokenRepository.deleteRefreshToken(payload.jti);
+      return payload.sid ?? null;
     } catch {
-      // токен вже минув/недійсний — відкликати нема чого
+      return null; // токен вже минув/недійсний — відкликати нема чого
     }
+  },
+
+  async revokeSession(sid) {
+    if (sid) await TokenRepository.revokeSession(sid);
   },
 };

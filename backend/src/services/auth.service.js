@@ -9,6 +9,9 @@ import {
   NotFoundException,
   AuthorizationException,
   ValidationException,
+  OtpInvalidException,
+  OtpExpiredException,
+  RateLimitException,
 } from "../exceptions/auth.exceptions.js";
 import { AUTH_ERRORS } from "../constants/auth.constants.js";
 import { canReviewPhotos } from "../constants/gallery.constants.js";
@@ -27,23 +30,27 @@ export const AuthService = {
     if (!user) return { success: true };
 
     const otp = await OtpService.generateOtp(user.id);
-    try {
-      await EmailAdapter.sendOtp(email, otp);
-    } catch (err) {
-      // Відповідь однакова для існуючого й неіснуючого email, тому збій
-      // SMTP не віддаємо клієнту (інакше можна було б визначити, що
-      // акаунт існує) — лише логуємо.
-      logger.error(`Не вдалося надіслати OTP: ${err.message}`);
+    // Без await і без помилки клієнту: ні вміст, ні час відповіді не
+    // повинні показувати, чи існує акаунт.
+    if (otp) {
+      EmailAdapter.sendOtp(email, otp).catch((err) =>
+        logger.error(`Не вдалося надіслати OTP: ${err.message}`),
+      );
     }
     return { success: true };
   },
 
   async verifyOtp({ email, otpCode }) {
     const user = await UserRepository.findByEmail(email);
-    if (!user) throw new NotFoundException();
+    // Одна відповідь для невідомої адреси, хибного і простроченого коду.
+    if (!user) throw new OtpInvalidException();
 
-    await OtpService.validateOtp(user.id, otpCode);
-    await OtpService.invalidateOtp(user.id);
+    try {
+      await OtpService.validateOtp(user.id, otpCode);
+    } catch (err) {
+      if (err instanceof OtpExpiredException) throw new OtpInvalidException();
+      throw err;
+    }
 
     const verifiedToken = await OtpService.createVerifiedToken(user.id);
     return { verifiedToken };
@@ -72,6 +79,7 @@ export const AuthService = {
       throw new ValidationException(AUTH_ERRORS.PASSWORD_CHANGE_EMAIL_REQUIRED);
 
     const otp = await OtpService.generateOtp(user.id);
+    if (!otp) throw new RateLimitException();
     await EmailAdapter.sendOtp(user.email, otp);
     return { success: true };
   },
@@ -82,7 +90,6 @@ export const AuthService = {
    */
   async confirmPasswordChange({ userId, otpCode, password }) {
     await OtpService.validateOtp(userId, otpCode);
-    await OtpService.invalidateOtp(userId);
 
     const passwordHash = await PasswordProvider.hash(password);
     const version = await UserRepository.updatePassword(userId, passwordHash);
@@ -94,9 +101,11 @@ export const AuthService = {
     return TokenService.rotateRefreshToken(refreshToken);
   },
 
-  async logout({ refreshToken }) {
-    await TokenService.revokeRefreshToken(refreshToken);
-    return { success: true };
+  async logout({ refreshToken, sessionId }) {
+    const cookieSid = await TokenService.revokeRefreshToken(refreshToken);
+    const sessionIds = [...new Set([sessionId, cookieSid].filter(Boolean))];
+    for (const sid of sessionIds) await TokenService.revokeSession(sid);
+    return { success: true, sessionIds };
   },
   async updateGender({ userId, gender }) {
     const updated = await UserRepository.updateGender(userId, gender);
