@@ -1,3 +1,4 @@
+import { sendOnce } from "./idempotency.js";
 import { onCommand } from "./command.js";
 import { AntiSpam } from "../services/antispam.js";
 import { BaseException } from "../exceptions/base.exception.js";
@@ -137,16 +138,19 @@ export function registerDmSocket(io, socket) {
 
     try {
       const senderId = socket.data.userId;
-      await sendDirectMessage(
-        { sender: { id: senderId, login: socket.data.login }, recipientLogin, text, image },
-        {
-          // Одержувачу і всім вкладкам самого відправника.
-          publish: (recipientId, message) =>
-            io.to(dmChannel(recipientId)).to(dmChannel(senderId)).emit(SOCKET_EVENTS.DM_NEW, message),
-        },
-      );
+      const result = await sendOnce(senderId, payload?.clientMessageId, async () => {
+        await sendDirectMessage(
+          { sender: { id: senderId, login: socket.data.login }, recipientLogin, text, image },
+          {
+            // Одержувачу і всім вкладкам самого відправника.
+            publish: (recipientId, message) =>
+              io.to(dmChannel(recipientId)).to(dmChannel(senderId)).emit(SOCKET_EVENTS.DM_NEW, message),
+          },
+        );
+        return { success: true };
+      });
 
-      respond({ success: true });
+      respond(result);
     } catch (err) {
       if (!(err instanceof BaseException)) throw err;
       logger.warn(

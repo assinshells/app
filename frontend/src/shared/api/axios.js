@@ -130,9 +130,12 @@ apiClient.interceptors.response.use(
       config.headers.Authorization = `Bearer ${accessToken}`;
       return apiClient(config);
     } catch (refreshError) {
-      // Refresh-cookie теж недійсна — сесія завершена остаточно.
-      AuthSession.clear();
-      window.location.reload();
+      // Виходимо лише коли сервер відхилив refresh; збій мережі чи 5xx —
+      // тимчасовий, сесію не чіпаємо.
+      if (refreshError.status === 401 || refreshError.status === 403) {
+        AuthSession.clear();
+        window.location.reload();
+      }
       return Promise.reject(refreshError);
     }
   },

@@ -61,6 +61,7 @@ before(async () => {
       JWT_ACCESS_SECRET: "s-access", JWT_REFRESH_SECRET: "s-refresh", CAPTCHA_ENABLED: "false",
       JWT_ACCESS_EXPIRES_IN: `${TTL_S}s`,
       RATE_LIMIT_OTP_MAX: "1000", RATE_LIMIT_FORGOT_MAX: "1000",
+      RATE_LIMIT_LOGIN_MAX: "1000", RATE_LIMIT_REGISTER_MAX: "1000",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -140,4 +141,37 @@ test("session:reauth продовжує сокет лише токеном ті�
   assert.equal(await reauth(next.access), true);
   await sleep(2500); // перший токен уже мертвий
   assert.equal(socket.connected, true);
+});
+
+test("повтор із тим самим clientMessageId не створює дубль", { skip }, async () => {
+  const s = await register("repeater");
+  await register("listener");
+  const socket = await connect(s);
+  // Токен у цьому наборі живе лічені секунди — продовжуємо, як це робить клієнт.
+  socket.on("session:expiring", async () => {
+    const next = await session(await refresh(s));
+    Object.assign(s, next);
+    socket.emit("session:reauth", { token: next.access });
+  });
+  const ask = (event, payload) => socket.timeout(3000).emitWithAck(event, payload);
+  await ask("room:join", { room: "general" });
+  const count = async (table, text) =>
+    (await db.pool.query(`SELECT count(*)::int AS n FROM ${table} WHERE text = $1`, [text])).rows[0].n;
+
+  const room = { text: "once only", clientMessageId: "aaaaaaaa-room-0001" };
+  assert.equal((await ask("message:send", room)).success, true);
+  assert.equal((await ask("message:send", room)).duplicate, true);
+  assert.equal(await count("messages", "once only"), 1);
+
+  // відмова (антиспам) звільняє id: той самий запит пізніше проходить
+  const next = { text: "second one", clientMessageId: "aaaaaaaa-room-0002" };
+  assert.equal((await ask("message:send", next)).success, false);
+  await sleep(1500);
+  assert.equal((await ask("message:send", next)).success, true);
+
+  await sleep(1500);
+  const dm = { to: "listener", text: "private once", clientMessageId: "aaaaaaaa-dm-00001" };
+  assert.equal((await ask("dm:send", dm)).success, true);
+  assert.equal((await ask("dm:send", dm)).duplicate, true);
+  assert.equal(await count("private_messages", "private once"), 1);
 });

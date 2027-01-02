@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { chatSocket } from "@shared/api/socket.js";
+import { emitSend } from "@shared/api/emitSend.js";
+import { mergeHistory } from "@shared/lib/messageSync.js";
 import { SIDEBAR_TABS, useSidebarStore } from "@shared/lib/sidebarStore.js";
 import { useSidePanelStore } from "@shared/lib/sidePanelStore.js";
 
@@ -42,7 +44,9 @@ function emitWithAck(event, payload) {
       resolve({ success: false, message: "Немає з'єднання" });
       return;
     }
-    chatSocket.emit(event, payload, (result) => resolve(result));
+    chatSocket.timeout(10_000).emit(event, payload, (err, result) =>
+      resolve(err ? { success: false, message: "Сервер не відповів" } : result),
+    );
   });
 }
 
@@ -219,11 +223,8 @@ export const useDmStore = create((set, get) => ({
         };
       }
 
-      // Поки завантажувалась історія, могло встигнути прийти
-      // live-повідомлення (dm:new) — не втрачаємо його, домішуємо те,
-      // чого немає в історії за id.
-      const historyIds = new Set(result.messages.map((m) => m.id));
-      const liveOnly = (current?.messages ?? []).filter((m) => !historyIds.has(m.id));
+      // Живі повідомлення, що прийшли під час запиту, і вже завантажене.
+      const messages = mergeHistory(current?.messages ?? [], result.messages);
 
       return {
         conversations: {
@@ -231,7 +232,7 @@ export const useDmStore = create((set, get) => ({
           [login]: {
             login,
             color: current?.color ?? color,
-            messages: [...result.messages, ...liveOnly],
+            messages,
             lastMessage: current?.lastMessage,
             loading: false,
             loaded: true,
@@ -295,6 +296,9 @@ export const useDmStore = create((set, get) => ({
       for (const summary of result.conversations) {
         order.push(summary.login);
         const existing = conversations[summary.login];
+        // Після переподключення локальна історія могла відстати: активний
+        // діалог перечитується нижче, решта — при наступному відкритті.
+        const viewing = state.panelLogin === summary.login;
         conversations[summary.login] = {
           login: summary.login,
           color: summary.color,
@@ -303,12 +307,9 @@ export const useDmStore = create((set, get) => ({
             summary.lastMessage?.text == null && !summary.lastMessage?.hasImage ? [] : existing?.messages ?? [],
           lastMessage: summary.lastMessage,
           loading: existing?.loading ?? false,
-          loaded: existing?.loaded ?? false,
-          // existing.unreadCount пріоритетний: якщо в межах ЦІЄЇ сесії
-          // вже накопичився локальний лічильник (живі dm:new), не
-          // затираємо його застарілим серверним значенням. Якщо existing
-          // ще немає — беремо реальне значення з БД.
-          unreadCount: existing?.unreadCount ?? summary.unreadCount ?? 0,
+          loaded: false,
+          // Сервер знає і про те, що прийшло, поки ми були офлайн.
+          unreadCount: viewing ? 0 : summary.unreadCount ?? existing?.unreadCount ?? 0,
           // dm:list не перевіряє блокування (це лише зведення прев'ю) —
           // зберігаємо вже відоме локально значення, якщо є; свіже
           // прийде при відкритті діалогу (dm:open) або живою подією
@@ -325,6 +326,11 @@ export const useDmStore = create((set, get) => ({
 
       return { conversations, order, listLoading: false, listLoaded: true };
     });
+
+    const { panelLogin, conversations } = get();
+    if (panelLogin && conversations[panelLogin]) {
+      await get()._loadHistory(panelLogin, conversations[panelLogin].color);
+    }
   },
 
   /**
@@ -347,10 +353,11 @@ export const useDmStore = create((set, get) => ({
 
     // image — Blob (стиснутий у shared/lib/image.js); у Socket.IO
     // бінарні дані передаються ArrayBuffer'ом у тому ж пакеті.
-    const payload = { to: login, text };
-    if (image) payload.image = await image.arrayBuffer();
-
-    const result = await emitWithAck(DM_SEND, payload);
+    const result = await emitSend(DM_SEND, {
+      target: login,
+      payload: { to: login, text },
+      image,
+    });
     if (!result?.success) {
       set({ sendError: result?.message ?? "Не вдалося надіслати" });
     }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatSocket } from "@shared/api/socket.js";
+import { emitSend } from "@shared/api/emitSend.js";
+import { mergeHistory } from "@shared/lib/messageSync.js";
 import { DEFAULT_ROOM } from "@features/chat/constants/rooms.constants.js";
 import { useModerationStore } from "@features/moderation/model/useModerationStore.js";
 import { useCurrentUserStore } from "@shared/lib/currentUserStore.js";
@@ -42,6 +44,8 @@ export function useChatSocket({ enabled, initialRoom }) {
   const startRoom = initialRoom || DEFAULT_ROOM;
   const [activeRoom, setActiveRoom] = useState(startRoom);
   const activeRoomRef = useRef(startRoom);
+  // Кімната, чия історія вже на екрані (null — ще завантажується).
+  const loadedRoomRef = useRef(null);
 
   const [messages, setMessages] = useState([]);
   const [connected, setConnected] = useState(chatSocket.connected);
@@ -75,7 +79,11 @@ export function useChatSocket({ enabled, initialRoom }) {
       setActiveRoom(result.room);
       useModerationStore.getState().setLocks(result.locks);
       if (result.blocked) useModerationStore.getState().showBlocked(result.blocked);
-      setMessages(result.messages ?? []);
+      const keepSystem = loadedRoomRef.current === result.room;
+      loadedRoomRef.current = result.room;
+      setMessages((prev) =>
+        mergeHistory(prev, result.messages ?? [], { room: result.room, keepSystem }),
+      );
       setOlderExhausted((result.messages?.length ?? 0) < HISTORY_PAGE);
       setRoomUsers(result.users ?? []);
       setRoomCounts((prev) => ({ ...prev, [result.room]: result.count }));
@@ -95,7 +103,11 @@ export function useChatSocket({ enabled, initialRoom }) {
 
       // presence на сервері прив'язаний до socket.id, тому після
       // (пере)підключення потрібен новий join.
-      chatSocket.emit(ROOM_JOIN, { room: activeRoomRef.current }, applyJoinOutcome);
+      const room = activeRoomRef.current;
+      chatSocket.emit(ROOM_JOIN, { room }, (result) => {
+        // Поки чекали, користувач міг перейти в іншу кімнату.
+        if (room === activeRoomRef.current) applyJoinOutcome(result);
+      });
     };
 
     const handleDisconnect = () => setConnected(false);
@@ -108,9 +120,8 @@ export function useChatSocket({ enabled, initialRoom }) {
     };
 
     const handleMessageNew = (message) => {
-      // Повідомлення приходить лише тим, хто перебуває в Socket.IO room
-      // цієї кімнати (io.to(room).emit на бекенді) — на клієнті достатньо
-      // просто додати його, дод. фільтрація за room не потрібна.
+      // Після перемикання ще може долетіти репліка з попередньої кімнати.
+      if (message.room && message.room !== activeRoomRef.current) return;
       setMessages((prev) => {
         if (prev.some((m) => m.id === message.id)) return prev;
         return [...prev, message];
@@ -144,6 +155,7 @@ export function useChatSocket({ enabled, initialRoom }) {
       // Повторний вхід: сервер уже прибрав сокет із закритої кімнати.
       activeRoomRef.current = "bespredel";
       setActiveRoom("bespredel");
+      loadedRoomRef.current = null;
       setMessages([]);
       chatSocket.emit(ROOM_JOIN, { room: "bespredel" }, applyJoinOutcome);
     };
@@ -181,6 +193,7 @@ export function useChatSocket({ enabled, initialRoom }) {
 
       activeRoomRef.current = room;
       setActiveRoom(room);
+      loadedRoomRef.current = null;
       setMessages([]);
       setRoomUsers([]);
       setHistoryLoaded(false);
@@ -237,34 +250,17 @@ export function useChatSocket({ enabled, initialRoom }) {
    * shared/lib/image.js). Картинка їде бінарним вкладенням тієї ж події
    * message:send.
    */
-  const sendMessage = useCallback((text, image, refs = []) => {
-    return new Promise((resolve, reject) => {
-      if (!chatSocket.connected) {
-        reject(new Error("Немає з'єднання з сервером"));
-        return;
-      }
-
-      const send = (imageBuffer) => chatSocket.emit(
-        MESSAGE_SEND,
-        { text, refs, room: activeRoomRef.current, ...(imageBuffer ? { image: imageBuffer } : {}) },
-        (result) => {
-          if (result?.success) {
-            resolve();
-            return;
-          }
-
-          const err = new Error(result?.message || "Не вдалося надіслати повідомлення");
-          err.code = result?.code;
-          reject(err);
-        },
-      );
-
-      if (image) {
-        image.arrayBuffer().then(send, () => reject(new Error("Не вдалося прочитати зображення")));
-      } else {
-        send();
-      }
+  const sendMessage = useCallback(async (text, image, refs = []) => {
+    const result = await emitSend(MESSAGE_SEND, {
+      target: activeRoomRef.current,
+      payload: { text, refs, room: activeRoomRef.current },
+      image,
     });
+    if (result?.success) return;
+
+    const err = new Error(result?.message || "Не вдалося надіслати повідомлення");
+    err.code = result?.code;
+    throw err;
   }, []);
 
   /**

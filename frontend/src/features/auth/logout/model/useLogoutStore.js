@@ -5,6 +5,7 @@ import { logoutRequest } from "@features/auth/logout/api/logout.api.js";
 import { chatSocket } from "@shared/api/socket.js";
 import { AuthSession } from "@shared/lib/authSession.js";
 import { useDmStore } from "@features/dm/model/useDmStore.js";
+import { useFriendStore } from "@features/friends/model/useFriendStore.js";
 import { useBlockStore } from "@features/block/model/useBlockStore.js";
 
 export const useLogoutStore = create((set) => ({
@@ -30,6 +31,7 @@ export const useLogoutStore = create((set) => ({
       clearImageCache();
       clearGalleryCache();
       useBlockStore.getState().reset();
+      useFriendStore.getState().reset();
       set({ loading: false });
       onSuccess();
     }

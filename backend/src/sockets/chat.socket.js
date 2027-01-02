@@ -1,3 +1,4 @@
+import { sendOnce } from "./idempotency.js";
 import { onCommand, createQueue } from "./command.js";
 import { AntiSpam } from "../services/antispam.js";
 import { BaseException } from "../exceptions/base.exception.js";
@@ -111,23 +112,28 @@ export function registerChatSocket(io, socket) {
     const object = typeof payload === "object" ? payload : null;
 
     try {
-      const { rejected, message } = await sendRoomMessage(
-        {
-          author: { id: userId, login, color, bold, italic },
-          room: await RoomPresence.getSocketRoom(socket.id),
-          text: typeof payload === "string" ? payload : payload?.text,
-          // Бінарне вкладення (Buffer) — див. IMAGE_LIMITS і ImageProvider.
-          image: object?.image,
-          refs: object?.refs,
-        },
-        {
-          handleCommand: (input) => handleFilterCommand(socket, input),
-          moderate: (input) => assertClean(io, socket, input),
-          publish: (room, dto) => io.to(room).emit(SOCKET_EVENTS.MESSAGE_NEW, dto),
-        },
-      );
-      if (rejected) return respond({ success: false, ...rejected });
-      respond({ success: true });
+      let sent;
+      const result = await sendOnce(userId, object?.clientMessageId, async () => {
+        const { rejected, message } = await sendRoomMessage(
+          {
+            author: { id: userId, login, color, bold, italic },
+            room: await RoomPresence.getSocketRoom(socket.id),
+            text: typeof payload === "string" ? payload : payload?.text,
+            // Бінарне вкладення (Buffer) — див. IMAGE_LIMITS і ImageProvider.
+            image: object?.image,
+            refs: object?.refs,
+          },
+          {
+            handleCommand: (input) => handleFilterCommand(socket, input),
+            moderate: (input) => assertClean(io, socket, input),
+            publish: (room, dto) => io.to(room).emit(SOCKET_EVENTS.MESSAGE_NEW, dto),
+          },
+        );
+        sent = message;
+        return rejected ? { success: false, ...rejected } : { success: true };
+      });
+      respond(result);
+      const message = sent;
 
       // Вікторина — після ack і без await: вона сама ловить усі помилки.
       if (message) {
